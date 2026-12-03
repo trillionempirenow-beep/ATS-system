@@ -2,7 +2,11 @@
    in a light and a dark version that follow the theme toggle. No borders or dividers, one font family.
    Motion: a strong ease-out, cubic-bezier(.23, 1, .32, 1), for things entering or leaving;
    ease-in-out for things moving across the screen; most interface transitions are 120-260 ms. */
-.home { display: flex; flex-direction: column; }
+.home { display: flex; flex-direction: column;
+  /* A faint dot grid behind the whole page: 1.5 px dots every 44 px. */
+  background-image: radial-gradient(circle, var(--lp-dot) 1.5px, transparent 1.6px);
+  background-size: 44px 44px;
+  background-position: 22px 22px; }
 .wrap { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
 .muted { color: var(--text2); }
 .strong { font-weight: 600; }
@@ -96,7 +100,8 @@
 .panelRole { font-size: 24px; line-height: 32px; font-weight: 600; margin-top: 2px; }
 .steps { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 28px 0 30px; }
 .bar { position: absolute; top: 5px; left: 10%; right: 10%; height: 2px; background: var(--lp-line); }
-.bar i { position: absolute; inset: 0 50% 0 0; background: var(--lp-cyan); }
+.bar i { position: absolute; inset: 0 50% 0 0; background: var(--lp-cyan); transform: scaleX(0); transform-origin: left; transition: transform 900ms cubic-bezier(.77, 0, .175, 1) 500ms; }
+.in .bar i { transform: none; }
 .step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 13px; color: var(--lp-on-base-2); }
 .step b { width: 12px; height: 12px; border-radius: 50%; background: var(--lp-line); }
 .done b { background: var(--lp-cyan); }
@@ -108,6 +113,8 @@
 .search { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border-radius: 10px; background: var(--lp-surface); color: var(--text2); width: min(360px, 100%); }
 .search input::placeholder { color: var(--text2); }
 .search input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; outline: 0; color: var(--text); font: inherit; font-size: 15px; }
+/* The box draws the one focus ring; the input inside must not add a second (it would beat the global :focus-visible rule). */
+.search input:focus, .search input:focus-visible { outline: 0; box-shadow: none; }
 .search:focus-within { box-shadow: 0 0 0 2px var(--lp-cyan); }
 .filters { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 .filters button { min-height: 40px; padding: 0 14px; border-radius: 8px; color: var(--text2); font-size: 14.5px; font-weight: 600; transition: transform 160ms cubic-bezier(.23, 1, .32, 1), color 160ms cubic-bezier(.23, 1, .32, 1); }
@@ -179,7 +186,8 @@
 @media (prefers-reduced-motion: reduce) {
   .reveal, .word, .btn, .arr, .cand, .cav, .team, .filters button, .role { transition: none; }
   .reveal, .word { opacity: 1; filter: none; transform: none; }
-  .jLine i, .jDot, .jTitle { transition: none; }
+  .jLine i, .jDot, .jTitle, .bar i { transition: none; }
+  .bar i { transform: none; }
   .jLine i { transform: none; }
   .jDot { background: var(--lp-cyan); }
   .jTitle { color: var(--lp-on-base); }

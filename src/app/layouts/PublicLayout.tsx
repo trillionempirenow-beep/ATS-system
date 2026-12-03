@@ -6,6 +6,7 @@ import { BrandLockup } from '@/components/brand/BrandLockup';
 import { ButtonLink, IconButton } from '@/components/ui/Button';
 import { api } from '@/lib/api';
 import { cx } from '@/lib/cx';
+import { scrollToId, scrollToTop, startSmoothScroll } from '@/lib/smoothScroll';
 import { useAuth } from '../providers/AuthProvider';
 import { useTheme } from '../providers/ThemeProvider';
 import { useLegacyLook } from './useLegacyLook';
@@ -31,11 +32,20 @@ export function PublicLayout() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const home = location.pathname === '/';
-  useEffect(() => { setOpen(false); }, [location.pathname, location.hash]);
+  // The header turns to frosted glass once the page has scrolled, so content passes visibly behind it.
+  const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
-    else window.scrollTo(0, 0);
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  useEffect(() => { setOpen(false); }, [location.pathname, location.hash]);
+  // Mouse-wheel scrolling glides on every careers page.
+  useEffect(() => startSmoothScroll(), []);
+  useEffect(() => {
+    if (location.hash) scrollToId(location.hash.slice(1));
+    else scrollToTop();
   }, [location.pathname, location.hash]);
 
   const hub = user ? (user.role === 'super_admin' ? '/app/admin/admins' : user.role === 'employee' ? '/app/attendance' : '/app') : '/login';
@@ -46,7 +56,7 @@ export function PublicLayout() {
   return (
     <div className={cx(s.page, home && s.pageHome)}>
       <a href="#main" className="skip-link">Skip to content</a>
-      <header className={s.header}>
+      <header className={cx(s.header, scrolled && s.glass)}>
         <Link to="/" className={s.logo} aria-label={`${company} careers home`}>
           <BrandLockup size={44} />
         </Link>

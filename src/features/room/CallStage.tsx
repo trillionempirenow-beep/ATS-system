@@ -160,10 +160,10 @@ const GAP = 12;
 type SidePlan = { at: 'right' | 'bottom'; cols: number; cap: number; tileW: number; tileH: number };
 
 /**
- * Where everyone outside the big area goes, and how many fit without scrolling:
- * a grid on the right (one column, two when crowded) or one row underneath,
- * whichever leaves the big area (shape `mainRatio`) larger. Whoever does not fit
- * is folded into a "+N" tile.
+ * Where everyone outside the big area goes: one column of large tiles on the right, which
+ * scrolls when the room is crowded, or one row underneath (phones, upright screens, a side
+ * panel open), whichever leaves the big area (shape `mainRatio`) larger. In the row, whoever
+ * does not fit is folded into a "+N" tile.
  */
 function planSide(w: number, h: number, n: number, forceBottom: boolean, mainRatio: number, screen: { phone: boolean; phoneOnItsSide: boolean }): SidePlan {
   const bottomTileW = Math.round(Math.min(220, Math.max(104, w * 0.2)));
@@ -178,21 +178,12 @@ function planSide(w: number, h: number, n: number, forceBottom: boolean, mainRat
   // A phone on its side is wide but short: there the grid on the right can still win.
   if (forceBottom || (w < 860 && !screen.phoneOnItsSide) || w < h * 1.2) return bottom;
 
-  const sideW = Math.round(Math.min(380, Math.max(220, w * 0.25)));
-  const fit = (cols: number) => {
-    const tileW = Math.floor((sideW - GAP * (cols - 1)) / cols);
-    const tileH = Math.round(tileW * 9 / 16);
-    // At most four rows, so tiles stay big enough to recognise someone.
-    return { tileW, tileH, rows: Math.min(4, Math.max(1, Math.floor((h + GAP) / (tileH + GAP)))) };
-  };
-  let cols = 1;
-  let f = fit(1);
-  if (n > f.rows) { cols = 2; f = fit(2); }
-  const right: SidePlan = { at: 'right', cols, cap: cols * f.rows, tileW: f.tileW, tileH: f.tileH };
+  // One column of large tiles; when more people are in the room than fit, the column scrolls.
+  const sideW = Math.round(Math.min(380, Math.max(240, w * 0.24)));
+  const right: SidePlan = { at: 'right', cols: 1, cap: Infinity, tileW: sideW, tileH: Math.round(sideW * 9 / 16) };
 
-  // How tall the big area's content can be with each choice; the grid on the right wins ties.
-  const usedW = Math.min(cols, n) * f.tileW + GAP * (Math.min(cols, n) - 1);
-  const rightH = Math.min((w - usedW - GAP) / mainRatio, h);
+  // How tall the big area's content can be with each choice; the column on the right wins ties.
+  const rightH = Math.min((w - sideW - GAP) / mainRatio, h);
   const bottomH = Math.min(w / mainRatio, h - bottomTileH - GAP);
   return rightH >= bottomH * 0.9 ? right : bottom;
 }
@@ -218,7 +209,7 @@ function SideTiles({ items, plan, onMore }: { items: SideItem[]; plan: SidePlan;
   const count = shown.length + (hidden.length ? 1 : 0);
   const style = { '--cols': Math.min(plan.cols, count), '--tw': `${plan.tileW}px`, '--th': `${plan.tileH}px` } as CSSProperties;
   return (
-    <div className={s.sideTiles} style={style} aria-label="Also in the room">
+    <div className={cx(s.sideTiles, plan.at === 'right' && s.sideColumn)} style={style} aria-label="Also in the room">
       {shown.map((x) => x.node)}
       {hidden.length ? (
         <button type="button" className={cx(s.tile, s.tileSmall, s.moreTile)} onClick={onMore}
@@ -388,6 +379,12 @@ export function CallStage(p: Props) {
   const leads = call.peers.filter((x) => lead(x.meta.role));
   const audience = call.peers.filter((x) => !lead(x.meta.role));
   const panelMode = audience.length > 0 || !selfLead;
+  // Four or more people: the person being interviewed fills the big area (the candidate sees
+  // the interviewer) and everyone else, you included, is in the column beside it.
+  const focus = p.self.role === 'candidate'
+    ? leads.find((x) => x.meta.role === 'interviewer') ?? null
+    : leads.find((x) => x.meta.role === 'candidate') ?? null;
+  const crowded = panelMode && call.peers.length + 1 >= 4 && focus !== null;
   const presenter = call.peers[0] ?? null;
   const others = call.peers.filter((x) => x !== presenter);
   const speaking = useSpeaking(call.peers);
@@ -516,6 +513,12 @@ export function CallStage(p: Props) {
               </div>
             </div>,
             ranked(spotId !== SELF, call.peers.filter((x) => x.meta.id !== spotId)),
+            false,
+          ) : crowded && focus ? withSide(
+            <div className={s.spotArea}>
+              <div className={s.spotFrame}>{peerTile(focus, false, true)}</div>
+            </div>,
+            ranked(true, call.peers.filter((x) => x !== focus)),
             false,
           ) : panelMode ? withSide(
             leads.length + (selfLead ? 1 : 0) ? (

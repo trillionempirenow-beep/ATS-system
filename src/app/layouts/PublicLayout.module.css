@@ -9,6 +9,13 @@
   color: var(--text);
 }
 .header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 max(40px, calc((100% - 1120px) / 2)); background: var(--surface); border-bottom: 1px solid var(--border); }
+.header { transition: background-color 200ms cubic-bezier(.23, 1, .32, 1), border-color 200ms cubic-bezier(.23, 1, .32, 1), box-shadow 200ms cubic-bezier(.23, 1, .32, 1); }
+/* Frosted glass: the surface colour at 70% over a blur of whatever scrolls behind. Solid where blur is unsupported. */
+.glass { background: var(--surface); border-bottom-color: color-mix(in srgb, var(--border) 70%, transparent); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: color-mix(in srgb, var(--surface) 68%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); box-shadow: 0 8px 24px -16px rgba(0, 0, 0, .35); }
+}
+@media (prefers-reduced-motion: reduce) { .header { transition: none; } }
 .logo { display: flex; align-items: center; color: var(--text2); }
 .nav { display: flex; align-items: center; gap: 4px; }
 .link { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 12px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; color: var(--text2); }

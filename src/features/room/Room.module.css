@@ -1659,6 +1659,18 @@ button.topLink {
   overflow: hidden;
 }
 
+/* The column on the right: large tiles, scrolling when the room is crowded. "safe" keeps the
+   first tile reachable when the column overflows; the thin scrollbar sits in the gutter. */
+.sideColumn {
+  align-content: safe center;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--call-line) transparent;
+  padding-right: 4px;
+  margin-right: -4px;
+}
 .sideTiles > .tile { width: 100%; height: 100%; container-type: inline-size; }
 /* Narrow tiles show the name only; the role is in the tooltip and the participants list. */
 @container (max-width: 210px) {

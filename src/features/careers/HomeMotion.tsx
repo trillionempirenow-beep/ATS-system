@@ -21,7 +21,7 @@ function useInView<T extends Element>() {
 }
 
 /** Fades and rises into place when scrolled into view; `order` staggers siblings 60 ms apart. */
-export function Reveal({ as: Tag = 'div', order = 0, className, children, ...rest }: { as?: ElementType; order?: number; className?: string; children: ReactNode; id?: string }) {
+export function Reveal({ as: Tag = 'div', order = 0, className, children, ...rest }: { as?: ElementType; order?: number; className?: string; children: ReactNode; id?: string; 'aria-live'?: 'polite' }) {
   const [ref, inView] = useInView<HTMLElement>();
   return (
     <Tag ref={ref} className={cx(s.reveal, inView && s.in, className)} style={{ '--i': order } as CSSProperties} {...rest}>

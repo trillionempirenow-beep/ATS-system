@@ -5,6 +5,7 @@ import { EMPLOYMENT_TYPE_LABELS } from '@shared/domain/jobs';
 import { Icon } from '@/components/icon/Icon';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { usePublicConfig } from '@/app/layouts/PublicLayout';
+import { scrollToId } from '@/lib/smoothScroll';
 import { cx } from '@/lib/cx';
 import { usePublicJobs } from './api';
 import { CtaBubbles } from './CtaBubbles';
@@ -71,8 +72,7 @@ export function HomePage() {
 
   const showTeam = (name: string) => {
     setTeam(name); setQuery('');
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.getElementById('roles')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+    scrollToId('roles');
   };
 
   return (
@@ -146,10 +146,10 @@ export function HomePage() {
           <div className={s.rolesTop}>
             <SplitHeading id="roles-title" text="Open roles" className={s.h2} />
             {all.length ? (
-              <label className={s.search}>
+              <Reveal as="label" order={1} className={s.search}>
                 <Icon name="search" size={18} />
                 <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by role, skill or city" aria-label="Search roles" autoComplete="off" spellCheck={false} />
-              </label>
+              </Reveal>
             ) : null}
           </div>
 
@@ -162,18 +162,21 @@ export function HomePage() {
           {all.length ? (
             <>
               {teams.length > 1 ? (
-                <div className={s.filters} role="group" aria-label="Filter by team">
-                  <button type="button" aria-pressed={!team} className={cx(!team && s.on)} onClick={() => setTeam('')}>All<span className={s.muted}>{all.length}</span></button>
-                  {teams.map(([name, n]) => (
-                    <button key={name} type="button" aria-pressed={team === name} className={cx(team === name && s.on)} onClick={() => setTeam(name)}>{name}<span className={s.muted}>{n}</span></button>
-                  ))}
-                </div>
+                <Reveal order={2}>
+                  <div className={s.filters} role="group" aria-label="Filter by team">
+                    <button type="button" aria-pressed={!team} className={cx(!team && s.on)} onClick={() => setTeam('')}>All<span className={s.muted}>{all.length}</span></button>
+                    {teams.map(([name, n]) => (
+                      <button key={name} type="button" aria-pressed={team === name} className={cx(team === name && s.on)} onClick={() => setTeam(name)}>{name}<span className={s.muted}>{n}</span></button>
+                    ))}
+                  </div>
+                </Reveal>
               ) : null}
-              <p className={s.count} aria-live="polite"><RollingNumber value={filtered.length} /> {filtered.length === 1 ? 'role' : 'roles'}</p>
-              <div className={s.list}>{filtered.slice(0, LIST_LIMIT).map((j) => <RoleRow key={j.id} job={j} />)}</div>
+              <Reveal as="p" order={3} className={s.count} aria-live="polite"><RollingNumber value={filtered.length} /> {filtered.length === 1 ? 'role' : 'roles'}</Reveal>
+              {/* Each role rises in as it scrolls into view, 60 ms after the one above it. */}
+              <div className={s.list}>{filtered.slice(0, LIST_LIMIT).map((j, i) => <Reveal key={j.id} order={Math.min(i, 5)}><RoleRow job={j} /></Reveal>)}</div>
               {filtered.length === 0 ? <p className={cx(s.muted, s.empty)}>No roles match that search yet.</p> : null}
               {filtered.length > LIST_LIMIT ? (
-                <Link to={team ? `/jobs?dept=${encodeURIComponent(team)}` : '/jobs'} className={cx(s.btn, s.secondary, s.more)}>See all {filtered.length} roles <Icon name="arrowr" size={16} className={s.arr} /></Link>
+                <Reveal><Link to={team ? `/jobs?dept=${encodeURIComponent(team)}` : '/jobs'} className={cx(s.btn, s.secondary, s.more)}>See all {filtered.length} roles <Icon name="arrowr" size={16} className={s.arr} /></Link></Reveal>
               ) : null}
             </>
           ) : null}
