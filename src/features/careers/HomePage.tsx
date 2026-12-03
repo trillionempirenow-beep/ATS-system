@@ -107,7 +107,7 @@ export function HomePage() {
           <Reveal className={s.journey}>
             <span className={s.jLine} aria-hidden><i /></span>
             {HOW.map(([title, fact, text], i) => (
-              <div key={title} className={s.jStep} style={{ '--d': `${i * 550}ms` } as CSSProperties}>
+              <div key={title} className={s.jStep} style={{ '--d': `${i * 550}ms`, '--n': i } as CSSProperties}>
                 <span className={s.jDot} aria-hidden />
                 <h3 className={s.jTitle}>{title}</h3>
                 <p className={s.jFact}>{fact}</p>

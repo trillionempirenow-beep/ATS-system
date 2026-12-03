@@ -90,6 +90,13 @@
 .jDot { position: absolute; top: -44px; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--lp-line);
   transition: background-color 300ms cubic-bezier(.23, 1, .32, 1), box-shadow 300ms cubic-bezier(.23, 1, .32, 1); transition-delay: calc(250ms + var(--d, 0ms)); }
 .in .jDot { background: var(--lp-cyan); box-shadow: 0 0 0 6px color-mix(in srgb, var(--lp-cyan) 18%, transparent); }
+/* A heartbeat runs along the steps once the line has drawn: Apply, then Interview, then Hear back,
+   one second apart, every three seconds. Each dot bumps and sends out a fading ring. */
+.in .jDot { animation: beat 3s cubic-bezier(.23, 1, .32, 1) infinite; animation-delay: calc(1.8s + var(--n, 0) * 1s); }
+.jDot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--lp-cyan); opacity: 0; pointer-events: none; }
+.in .jDot::after { animation: beatRing 3s cubic-bezier(.23, 1, .32, 1) infinite; animation-delay: calc(1.8s + var(--n, 0) * 1s); }
+@keyframes beat { 0% { transform: scale(1); } 6% { transform: scale(1.4); } 14% { transform: scale(1); } 100% { transform: scale(1); } }
+@keyframes beatRing { 0% { transform: scale(1); opacity: .6; } 26% { transform: scale(3.4); opacity: 0; } 100% { transform: scale(3.4); opacity: 0; } }
 .jTitle { font-size: clamp(26px, 2.6vw, 32px); line-height: 1.15; font-weight: 600; color: var(--lp-on-base-2); transition: color 300ms cubic-bezier(.23, 1, .32, 1); transition-delay: calc(250ms + var(--d, 0ms)); }
 .in .jTitle { color: var(--lp-on-base); }
 .jFact { margin-top: 8px; color: var(--lp-cyan); font-size: 14px; font-weight: 600; }
@@ -187,6 +194,7 @@
   .reveal, .word, .btn, .arr, .cand, .cav, .team, .filters button, .role { transition: none; }
   .reveal, .word { opacity: 1; filter: none; transform: none; }
   .jLine i, .jDot, .jTitle, .bar i { transition: none; }
+  .in .jDot, .in .jDot::after { animation: none; }
   .bar i { transform: none; }
   .jLine i { transform: none; }
   .jDot { background: var(--lp-cyan); }
