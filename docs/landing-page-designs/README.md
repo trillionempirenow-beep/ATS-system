@@ -49,3 +49,37 @@ A one-line headline, then filters and the full role list. Best when there are do
 On a phone the list and tracker stack under the search:
 
 <img src="6-recommended-phone.png" alt="Recommended, phone" width="390">
+
+## Demo: the style of "landing page sample.mp4"
+
+[`demo/index.html`](demo/index.html) is a working demo of the careers page. Open it in a browser (double-click it): it runs offline. The two `landing-page-demo-*.png` files show the whole page on desktop and on a phone.
+
+The first screen holds the whole hero on any common screen, from a 360 × 640 phone to a 1920 × 1080 monitor: headline, buttons, the hiring pipeline and the teams that are hiring.
+
+It keeps the video's dark look and the moving hiring pipeline, and leaves out the common signs of AI-generated design:
+
+- One font family, no italic serif, no tight letter spacing, no full stops in headings.
+- No eyebrow labels, tag pills, numbered steps, fake browser bars or symbol icons.
+- No gradients, glows, borders or dividers. Sections are separated by space, and surfaces by a slightly lighter background.
+- A small palette: one background, two surfaces, two text colours, one accent, green for hired and amber for urgent.
+- Short copy, and one simple status preview instead of several detailed mock screens.
+
+### How it moves
+
+- Buttons shrink to 97% when pressed. Hover effects only apply with a mouse, not on touch screens.
+- Things that appear or disappear use a custom ease-out curve. Pipeline cards moving between stages use ease-in-out.
+- Most interface transitions take 120–260 ms. Headings appear word by word, staggered 45 ms apart, and sections fade in as you scroll.
+- Pipeline cards move along a small arc and get slightly larger, with a deeper shadow, while they move. They leave along an arc: hires rise, rejected applicants drop. Each stage holds one applicant at a time, so cards never overlap.
+- Nothing grows from zero size: new cards fade in from the left of the track.
+- Hovering a role row moves its arrow, and hovering a button moves the button's arrow.
+- Role filters and search update the list instantly while you type. Only the role count animates, rolling to the new number.
+- The phone menu opens from the menu button, and the menu and close icons swap in place with a short blur.
+- Links and filters have touch targets of at least 40–44 px.
+- Pipeline movement is GPU-accelerated (`translate3d`), so it doesn't shake.
+- Everything stops for people who choose reduced motion in their system settings.
+
+### When it goes into the app
+
+- **Data:** the roles, team counts and role count come from live data instead of the demo's fixed copy.
+- **Light theme:** the site also has a light theme, so the page needs a light version.
+- **Testimonials:** replace the sample quotes with real ones, or drop the section until there are some.
