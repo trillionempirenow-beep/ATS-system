@@ -1,4 +1,13 @@
 .page { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
+/* The careers home has its own palette, in a light and a dark version (--lp-* in tokens.css). Redefining the
+   theme tokens here lets the header, footer and shared components follow it without their own overrides. */
+.pageHome {
+  --bg: var(--lp-base); --surface: var(--lp-surface); --surface2: var(--lp-surface-2); --sunken: var(--lp-base);
+  --border: var(--lp-line); --border-strong: var(--lp-line);
+  --text: var(--lp-on-base); --text2: var(--lp-on-base-2); --text3: var(--lp-on-base-2); --placeholder: var(--lp-on-base-2);
+  --primary: var(--lp-cyan); --btn-shadow: none;
+  color: var(--text);
+}
 .header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 max(40px, calc((100% - 1120px) / 2)); background: var(--surface); border-bottom: 1px solid var(--border); }
 .logo { display: flex; align-items: center; color: var(--text2); }
 .nav { display: flex; align-items: center; gap: 4px; }

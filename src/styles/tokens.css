@@ -99,6 +99,24 @@
   --call-danger: #D12B40;
   --call-danger-hover: #B3192F;
   --call-danger-text: #FF8A98;
+
+  /* Careers landing page, light theme: the original careers light look. Cool off-white page, white surfaces,
+     deep teal for main buttons and highlights (bright cyan is too faint to read on white). The dark theme
+     values below give the original dark look: near-black blue, dark-blue surfaces, bright cyan. */
+  --lp-base: #F4F7F9;
+  --lp-surface: #FFFFFF;
+  --lp-surface-2: #EAF0F3;
+  --lp-line: #D3DDE3;
+  --lp-cyan: #0A6580;
+  --lp-cyan-hover: #08526A;
+  --lp-green: #16A34A;
+  --lp-orange: #B86E00; /* the logo orange, darkened so it reads on white: urgent roles */
+  --lp-on-base: #0B1D2B;
+  --lp-on-base-2: #435866;
+  --lp-ink: #FFFFFF;
+  --lp-glow: #FEAC00; /* the logo orange, for the floating bubbles in the closing block */
+  --lp-shadow: 0 8px 18px -8px rgba(11, 29, 43, .22);
+  --lp-shadow-air: 0 18px 32px -12px rgba(11, 29, 43, .3);
   --call-ai: #C4B5FD;
   --call-warn: #FCD34D;
   --call-ink: #030A0F;
@@ -205,6 +223,22 @@
 }
 
 :root[data-theme='dark'] {
+  /* Careers landing page, dark theme. */
+  --lp-base: #071219;
+  --lp-surface: #0D1B25;
+  --lp-surface-2: #13242F;
+  --lp-line: #1F3240;
+  --lp-cyan: #35C3DE;
+  --lp-cyan-hover: #5CD3EA;
+  --lp-green: #22C55E;
+  --lp-orange: #FEAC00; /* the orange in the Strtm logo: urgent roles */
+  --lp-on-base: #E8EEF2;
+  --lp-on-base-2: #A9BBC6;
+  --lp-ink: #04161D;
+  --lp-glow: #FEAC00;
+  --lp-shadow: 0 8px 18px -6px rgba(0, 0, 0, .55);
+  --lp-shadow-air: 0 20px 36px -10px rgba(0, 0, 0, .7);
+
   color-scheme: dark;
   --ink: #E8EEF2;
   --paper: #071219;

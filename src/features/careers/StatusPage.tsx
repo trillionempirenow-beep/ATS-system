@@ -225,7 +225,7 @@ export function StatusPage() {
   }
 
   return (
-    <div className={s.narrow}>
+    <div className={`${s.narrow} ${s.centered}`}>
       <header className={s.pageHead} style={{ alignItems: 'center', textAlign: 'center' }}>
         <h1 className={s.statusTitle} style={{ fontSize: 36, lineHeight: '44px' }}>Track your application.</h1>
         <p className={s.lead}>Open the link in any email we sent you about your application. Lost it? Enter the email you applied with and we will send you a link to each of your applications.</p>

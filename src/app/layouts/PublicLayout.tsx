@@ -17,7 +17,7 @@ export function usePublicConfig() {
 
 const LINKS = [
   { to: '/jobs', label: 'Find roles' },
-  { to: '/#why', label: 'Why Strtm' },
+  { to: '/#how', label: 'How it works' },
   { to: '/status', label: 'Check status' },
   { to: '/refer', label: 'Refer someone' },
 ];
@@ -30,9 +30,11 @@ export function PublicLayout() {
   const company = config.data?.companyName ?? 'Strtm';
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const home = location.pathname === '/';
   useEffect(() => { setOpen(false); }, [location.pathname, location.hash]);
   useEffect(() => {
-    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
     else window.scrollTo(0, 0);
   }, [location.pathname, location.hash]);
 
@@ -42,7 +44,7 @@ export function PublicLayout() {
   ));
 
   return (
-    <div className={s.page}>
+    <div className={cx(s.page, home && s.pageHome)}>
       <a href="#main" className="skip-link">Skip to content</a>
       <header className={s.header}>
         <Link to="/" className={s.logo} aria-label={`${company} careers home`}>
@@ -65,7 +67,7 @@ export function PublicLayout() {
           <Link to={hub} className={s.link}>{user ? 'Open workspace' : 'Recruiter hub'}</Link>
         </nav>
       ) : null}
-      <main id="main" className={s.main}>
+      <main id="main" className={cx(s.main, home && s.mainFull)}>
         <Outlet />
       </main>
       <footer className={s.footer}>
@@ -83,7 +85,7 @@ export function PublicLayout() {
             </div>
             <div className={s.footerCol}>
               <strong>Company</strong>
-              <Link to="/#why">Why {company}</Link>
+              <Link to="/#how">How it works</Link>
               <Link to={hub}>Recruiter hub</Link>
             </div>
           </div>

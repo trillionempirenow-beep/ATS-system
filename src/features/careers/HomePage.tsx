@@ -1,115 +1,202 @@
-import { useEffect, type ReactNode } from 'react';
-import type { IconName } from '@/components/icon/Icon';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Link } from 'react-router-dom';
+import type { PublicJobCardDto } from '@shared/api/public';
+import { EMPLOYMENT_TYPE_LABELS } from '@shared/domain/jobs';
 import { Icon } from '@/components/icon/Icon';
-import { ButtonLink } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Display';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
-import { surfaceStyles as surface } from '@/components/ui/Surface';
 import { usePublicConfig } from '@/app/layouts/PublicLayout';
-import { usePublicHome } from './api';
-import { JobCard } from './JobCard';
-import s from './Careers.module.css';
+import { cx } from '@/lib/cx';
+import { usePublicJobs } from './api';
+import { CtaBubbles } from './CtaBubbles';
+import { HiringPipeline } from './HiringPipeline';
+import { Reveal, RollingNumber, SplitHeading } from './HomeMotion';
+import s from './Home.module.css';
 
-/** The company name, kept out of browser auto-translation. */
-const Brand = ({ name }: { name: string }) => <span translate="no">{name}</span>;
+/** How many roles the home page lists before pointing to the full roles page. */
+const LIST_LIMIT = 8;
+const OTHER = 'Other';
 
-const steps = (company: string): Array<[IconName, string, ReactNode]> => [
-  ['edit', '1. Apply in minutes', 'Submit your details and resume. No account required to get started.'],
-  ['video', '2. Meet the team, built-in', <>Interviews run right inside <Brand name={company} />, with no external links or extra apps to install.</>],
-  ['checkcircle', '3. Fast, transparent decisions', 'Track your application status and hear back quickly at every stage.'],
+/** The three steps of "How it works": the step, a short fact, then one plain sentence. */
+const HOW: Array<[string, string, string]> = [
+  ['Apply', 'No account needed', 'One short form and your CV. It takes a few minutes.'],
+  ['Interview', 'Nothing to install', 'Open the link from your email and meet the team in your browser.'],
+  ['Hear back', 'A reason either way', 'Every application gets a decision. If it is a no, we tell you why.'],
 ];
 
-function CardsSkeleton({ count = 3 }: { count?: number }) {
-  return <div className={s.grid}>{Array.from({ length: count }, (_, i) => <Skeleton key={i} height={208} radius={14} />)}</div>;
+const teamOf = (j: PublicJobCardDto) => j.department || OTHER;
+
+function RoleRow({ job }: { job: PublicJobCardDto }) {
+  return (
+    <Link to={`/jobs/${job.slug}`} className={s.role}>
+      <div>
+        <strong className={s.roleTitle}>{job.title}</strong>
+        {job.isUrgent ? <span className={s.urgent}>Urgent</span> : null}
+        <div className={s.meta}>
+          <span>{teamOf(job)}</span>
+          <span>{job.location || 'Location flexible'}</span>
+          <span>{EMPLOYMENT_TYPE_LABELS[job.employmentType]}</span>
+          {job.full ? <span className={s.urgent}>Full</span> : job.spotsRemaining !== null && job.spotsRemaining <= 5 ? <span>{job.spotsRemaining} spots left</span> : null}
+        </div>
+      </div>
+      <span className={s.skills}>{job.tags.slice(0, 3).join(', ')}</span>
+      <Icon name="arrowr" size={18} className={s.arr} />
+    </Link>
+  );
 }
 
 export function HomePage() {
-  const home = usePublicHome();
   const config = usePublicConfig();
+  const jobs = usePublicJobs({});
   const company = config.data?.companyName ?? 'Strtm';
   useEffect(() => { document.title = `Careers · ${company}`; }, [company]);
-  const stats = home.data?.stats;
+
+  // Headings carry no full stop, including an admin-written headline that ends in one.
+  const headline = (config.data?.careersHeadline || 'Do the best work of your career').replace(/\.\s*$/, '');
+  const accepting = config.data?.acceptingApplications ?? true;
+  const all = useMemo(() => jobs.data?.jobs ?? [], [jobs.data]);
+
+  const teams = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const j of all) counts.set(teamOf(j), (counts.get(teamOf(j)) ?? 0) + 1);
+    return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [all]);
+
+  const [team, setTeam] = useState('');
+  const [query, setQuery] = useState('');
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return all.filter((j) => (!team || teamOf(j) === team)
+      && (!q || [j.title, j.department, j.location, ...j.tags].join(' ').toLowerCase().includes(q)));
+  }, [all, team, query]);
+
+  const showTeam = (name: string) => {
+    setTeam(name); setQuery('');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('roles')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+  };
 
   return (
-    <div className={s.container}>
+    <div className={s.home}>
       <section className={s.hero} aria-labelledby="hero-title">
-        <div className={s.heroCopy}>
-          {stats && stats.openRoles > 0 ? (
-            <span className={s.kicker}><span className={s.kickerDot} />Now hiring across {stats.openRoles} open role{stats.openRoles === 1 ? '' : 's'}</span>
+        <SplitHeading as="h1" id="hero-title" text={headline} className={s.h1} />
+        <Reveal as="p" className={s.sub}>Apply in minutes, then follow your application all the way to an offer.</Reveal>
+        <Reveal order={1} className={s.actions}>
+          <Link to="/jobs" className={cx(s.btn, s.primary)}>Explore open roles <Icon name="arrowr" size={16} className={s.arr} /></Link>
+          <a href="#how" className={cx(s.btn, s.secondary)}>How it works</a>
+        </Reveal>
+
+        <HiringPipeline labels={teams.map(([name]) => name).filter((n) => n !== OTHER)} />
+
+        {/* The row keeps its height while loading, so the hero does not jump. */}
+        <Reveal order={2} className={s.teams}>
+          {teams.length ? (
+            <>
+              <span className={s.muted}>Hiring now in</span>
+              {teams.map(([name, n]) => (
+                <button key={name} type="button" className={s.team} onClick={() => showTeam(name)}>{name} <span className={s.muted}>{n}</span></button>
+              ))}
+            </>
           ) : null}
-          <h1 id="hero-title" className={s.display}>{config.data?.careersHeadline || 'Small teams. Big ownership.'}</h1>
-          <p className={s.lead}>Join a company where interviews run inside <Brand name={company} /> and every application is visible to you, start to finish.</p>
-          <div className={s.heroActions}>
-            <ButtonLink to="/jobs" size="lg" iconRight="arrowr">Explore open roles</ButtonLink>
-            <ButtonLink to="/#why" size="lg" variant="secondary" iconRight="chevron">Why <Brand name={company} /></ButtonLink>
-          </div>
-          <div className={s.heroBadges}>
-            {stats && stats.remoteRoles > 0 ? <Badge tone="success" icon="public">Remote-friendly</Badge> : null}
-            <Badge tone="info" icon="video">Interviews built in</Badge>
-          </div>
+        </Reveal>
+      </section>
+
+      <section id="how" className={s.section} aria-labelledby="how-title">
+        <div className={s.wrap}>
+          <SplitHeading id="how-title" text="How it works" className={s.h2} />
+          {/* A line runs through the steps as the section scrolls in; each step lights up as it is reached. */}
+          <Reveal className={s.journey}>
+            <span className={s.jLine} aria-hidden><i /></span>
+            {HOW.map(([title, fact, text], i) => (
+              <div key={title} className={s.jStep} style={{ '--d': `${i * 550}ms` } as CSSProperties}>
+                <span className={s.jDot} aria-hidden />
+                <h3 className={s.jTitle}>{title}</h3>
+                <p className={s.jFact}>{fact}</p>
+                <p className={s.jText}>{text}</p>
+              </div>
+            ))}
+          </Reveal>
         </div>
-        <aside className={s.principle} aria-label="How we hire">
-          <span className={surface.eyebrow} style={{ color: 'var(--text3)' }}>Our operating principle</span>
-          <p className={s.principleQuote}>Decide fast. Give feedback. Keep candidates informed.</p>
-          {/* Numbers only once they have loaded; if they fail, the card keeps its principle and drops the empty figures. */}
-          {stats ? (
-            <div className={s.facts}>
-              <div className={s.fact}><span className={s.factValue}>{stats.openRoles}</span><span className={s.factLabel}>Open roles right now</span></div>
-              <div className={s.fact}><span className={s.factValue}>{stats.departmentsHiring}</span><span className={s.factLabel}>Teams hiring</span></div>
-              <div className={s.fact}><span className={s.factValue}>{stats.remoteRoles}</span><span className={s.factLabel}>Remote-friendly roles</span></div>
-              <div className={s.fact}><span className={s.factValue}>Live</span><span className={s.factLabel}>Status tracking for every application</span></div>
+      </section>
+
+      <section className={s.section} aria-labelledby="status-title">
+        <div className={cx(s.wrap, s.status)}>
+          <div>
+            <SplitHeading id="status-title" text="Always know where you stand" className={s.h2} />
+            <Reveal as="p" className={s.lead}>Your own status page shows each step as it happens. We email you when it changes.</Reveal>
+          </div>
+          <Reveal order={1} className={s.panel}>
+            <p className={s.muted}>Example status page</p>
+            <p className={s.panelRole}>Product Designer</p>
+            <div className={s.steps} aria-label="Applied and Screening done, Interview in progress">
+              <div className={s.bar}><i /></div>
+              {['Applied', 'Screening', 'Interview', 'Offer', 'Hired'].map((name, i) => (
+                <div key={name} className={cx(s.step, i < 2 && s.done, i === 2 && s.now)}><b />{name}</div>
+              ))}
             </div>
-          ) : home.isLoading ? <Skeleton height={176} radius={12} /> : null}
-        </aside>
-      </section>
-
-      <section aria-labelledby="steps-title">
-        <div className={s.sectionHead}><h2 id="steps-title" className={s.h2}>Three simple steps.</h2></div>
-        <div className={s.steps}>
-          {steps(company).map(([icon, title, text]) => (
-            <div key={title} className={s.step}>
-              <span className={s.stepIcon}><Icon name={icon} size={18} /></span>
-              <h3 className={s.stepTitle}>{title}</h3>
-              <p className={s.stepText}>{text}</p>
+            <div className={s.next}>
+              <div><p className={s.muted}>Already applied?</p><p className={s.strong}>Your link is in your confirmation email</p></div>
+              <Link to="/status" className={cx(s.btn, s.primary)}>Check my status</Link>
             </div>
-          ))}
+          </Reveal>
         </div>
       </section>
 
-      {home.data && home.data.urgent.length > 0 ? (
-        <section aria-labelledby="urgent-title">
-          <div className={s.sectionHead}>
-            <h2 id="urgent-title" className={s.h2}>We need these roles filled fast.</h2>
-            <Badge tone="warning" icon="flag">Urgent hiring</Badge>
+      <section id="roles" className={s.section} aria-labelledby="roles-title">
+        <div className={s.wrap}>
+          <div className={s.rolesTop}>
+            <SplitHeading id="roles-title" text="Open roles" className={s.h2} />
+            {all.length ? (
+              <label className={s.search}>
+                <Icon name="search" size={18} />
+                <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by role, skill or city" aria-label="Search roles" autoComplete="off" spellCheck={false} />
+              </label>
+            ) : null}
           </div>
-          <div className={s.grid}>{home.data.urgent.slice(0, 3).map((j) => <JobCard key={j.id} job={j} />)}</div>
-        </section>
-      ) : null}
 
-      <section aria-labelledby="roles-title">
-        <div className={s.sectionHead}>
-          <h2 id="roles-title" className={s.h2}>Find your next move.</h2>
-          {home.data && home.data.featured.length > 0 ? <ButtonLink to="/jobs" variant="secondary" size="sm" iconRight="arrowr">View all jobs</ButtonLink> : null}
+          {jobs.isLoading ? <div className={s.list}>{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} height={64} radius={10} />)}</div> : null}
+          {jobs.isError ? <ErrorState onRetry={() => void jobs.refetch()} /> : null}
+          {jobs.data && all.length === 0 ? (
+            <EmptyState icon="briefcase" title="No open roles right now" text="New roles appear here as soon as the team publishes them." />
+          ) : null}
+
+          {all.length ? (
+            <>
+              {teams.length > 1 ? (
+                <div className={s.filters} role="group" aria-label="Filter by team">
+                  <button type="button" aria-pressed={!team} className={cx(!team && s.on)} onClick={() => setTeam('')}>All<span className={s.muted}>{all.length}</span></button>
+                  {teams.map(([name, n]) => (
+                    <button key={name} type="button" aria-pressed={team === name} className={cx(team === name && s.on)} onClick={() => setTeam(name)}>{name}<span className={s.muted}>{n}</span></button>
+                  ))}
+                </div>
+              ) : null}
+              <p className={s.count} aria-live="polite"><RollingNumber value={filtered.length} /> {filtered.length === 1 ? 'role' : 'roles'}</p>
+              <div className={s.list}>{filtered.slice(0, LIST_LIMIT).map((j) => <RoleRow key={j.id} job={j} />)}</div>
+              {filtered.length === 0 ? <p className={cx(s.muted, s.empty)}>No roles match that search yet.</p> : null}
+              {filtered.length > LIST_LIMIT ? (
+                <Link to={team ? `/jobs?dept=${encodeURIComponent(team)}` : '/jobs'} className={cx(s.btn, s.secondary, s.more)}>See all {filtered.length} roles <Icon name="arrowr" size={16} className={s.arr} /></Link>
+              ) : null}
+            </>
+          ) : null}
         </div>
-        {home.isLoading ? <CardsSkeleton count={6} /> : null}
-        {home.isError ? <ErrorState onRetry={() => void home.refetch()} /> : null}
-        {home.data && home.data.featured.length === 0 ? (
-          <EmptyState icon="briefcase" title="No open roles yet." text="New opportunities will appear here when the recruiting team publishes them." />
-        ) : null}
-        {home.data && home.data.featured.length > 0 ? <div className={s.grid}>{home.data.featured.map((j) => <JobCard key={j.id} job={j} />)}</div> : null}
       </section>
 
-      <section id="why" className={s.why} aria-labelledby="why-title">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <span className={surface.eyebrow}>How we work</span>
-          <h2 id="why-title" className={s.h2}>Small teams. Big ownership.</h2>
-          <p className={s.lead}>We value clear thinking, generous collaboration, and momentum over meetings. Everyone has a voice in the room.</p>
+      <section className={cx(s.section, s.cta)} aria-labelledby="cta-title">
+        <div className={s.wrap}>
+          <Reveal className={s.ctaPanel}>
+            <CtaBubbles />
+            <div>
+              {all.length ? (
+                <p className={s.ctaCount}><strong>{all.length}</strong> open {all.length === 1 ? 'role' : 'roles'} across <strong>{teams.length}</strong> {teams.length === 1 ? 'team' : 'teams'}</p>
+              ) : null}
+              <SplitHeading id="cta-title" text="Start your next chapter today" className={s.ctaTitle} />
+              <p className={s.ctaText}>{accepting ? 'We reply to every application.' : config.data?.closedMessage || 'Applications are closed for now. Roles stay visible so you can see what is coming.'}</p>
+            </div>
+            <div className={s.ctaActions}>
+              <Link to="/jobs" className={cx(s.btn, s.ctaPrimary)}>Explore open roles <Icon name="arrowr" size={16} className={s.arr} /></Link>
+              <Link to="/status" className={cx(s.btn, s.ctaSecondary)}>Check my status</Link>
+            </div>
+          </Reveal>
         </div>
-        <ul className={s.whyList}>
-          <li><Icon name="users" size={20} /><span><strong>Small teams</strong>Own meaningful work end to end, with room to shape how it gets done.</span></li>
-          <li><Icon name="video" size={20} /><span><strong>Interviews without friction</strong>Meet the team in the browser. No external links or apps to install.</span></li>
-          <li><Icon name="eye" size={20} /><span><strong>Transparent hiring</strong>Check where your application stands at any time with your email and application ID.</span></li>
-        </ul>
       </section>
     </div>
   );
