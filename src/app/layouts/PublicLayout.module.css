@@ -1,6 +1,8 @@
 .page { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
 /* The careers home has its own palette, in a light and a dark version (--lp-* in tokens.css). Redefining the
    theme tokens here lets the header, footer and shared components follow it without their own overrides. */
+/* A faint dot grid (1.5 px dots every 44 px), as on the careers home. */
+.pageDots { background-image: radial-gradient(circle, var(--bg-dot) 1.5px, transparent 1.6px); background-size: 44px 44px; background-position: 22px 22px; }
 .pageHome {
   --bg: var(--lp-base); --surface: var(--lp-surface); --surface2: var(--lp-surface-2); --sunken: var(--lp-base);
   --border: var(--lp-line); --border-strong: var(--lp-line);

@@ -32,6 +32,8 @@ export function PublicLayout() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const home = location.pathname === '/';
+  // Every careers page sits on the same faint dot grid; the home page draws its own.
+  const dotted = !home;
   // The header turns to frosted glass once the page has scrolled, so content passes visibly behind it.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -54,7 +56,7 @@ export function PublicLayout() {
   ));
 
   return (
-    <div className={cx(s.page, home && s.pageHome)}>
+    <div className={cx(s.page, home && s.pageHome, dotted && s.pageDots)}>
       <a href="#main" className="skip-link">Skip to content</a>
       <header className={cx(s.header, scrolled && s.glass)}>
         <Link to="/" className={s.logo} aria-label={`${company} careers home`}>

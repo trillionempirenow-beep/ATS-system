@@ -116,6 +116,7 @@
   --lp-ink: #FFFFFF;
   --lp-glow: #FEAC00; /* the logo orange, for the floating bubbles in the closing block */
   --lp-dot: rgba(11, 29, 43, .12); /* the dot grid behind the page */
+  --bg-dot: rgba(11, 29, 43, .11); /* the dot grid behind the workspace pages */
   --lp-shadow: 0 8px 18px -8px rgba(11, 29, 43, .22);
   --lp-shadow-air: 0 18px 32px -12px rgba(11, 29, 43, .3);
   --call-ai: #C4B5FD;
@@ -238,6 +239,7 @@
   --lp-ink: #04161D;
   --lp-glow: #FEAC00;
   --lp-dot: rgba(255, 255, 255, .09);
+  --bg-dot: rgba(255, 255, 255, .08);
   --lp-shadow: 0 8px 18px -6px rgba(0, 0, 0, .55);
   --lp-shadow-air: 0 20px 36px -10px rgba(0, 0, 0, .7);
 
