@@ -9,14 +9,15 @@ import s from './Careers.module.css';
 
 export function JobCard({ job }: { job: PublicJobCardDto }) {
   return (
-    <Link to={`/jobs/${job.slug}`} className={cx(s.card, job.full && s.cardFull)}>
+    <Link to={`/jobs/${job.slug}`} viewTransition className={cx(s.card, job.full && s.cardFull)}>
       <div className={s.cardTop}>
         <div className={s.cardBadges}>
           <Badge tone="neutral">{job.department ?? 'Strtm'}</Badge>
           {job.isUrgent ? <Badge tone="warning" icon="flag">Urgent hiring</Badge> : null}
           {job.full ? <Badge tone="danger" icon="limit">Full</Badge> : job.spotsRemaining !== null && job.spotsRemaining <= 5 ? <Badge tone="warning">{job.spotsRemaining} spots left</Badge> : null}
         </div>
-        <h3 className={s.cardTitle}>{job.title}</h3>
+        {/* Shared element transition: this title morphs into the heading of the role's page. */}
+        <h3 className={s.cardTitle} style={{ viewTransitionName: `job-${job.slug}` }}>{job.title}</h3>
         <span className={s.cardMeta}>{job.location || 'Location flexible'} · {EMPLOYMENT_TYPE_LABELS[job.employmentType]}</span>
         {job.tags.length ? (
           <div className={s.tags}>{job.tags.map((t, n) => <span key={`${n}-${t}`} className={s.tag}><Icon name="tag" size={11} />{t}</span>)}</div>

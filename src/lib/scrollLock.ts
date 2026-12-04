@@ -9,10 +9,13 @@
 let holders = 0;
 let saved = '';
 
-export function lockScroll(): () => void {
+export function lockScroll(opts: { keepGutter?: boolean } = {}): () => void {
   if (holders === 0) {
     saved = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    // Layout shift: keep the scrollbar's space while locked, so the page behind a dialog does not jump sideways.
+    // A full-screen layer (the call) covers the page and opts out, or the gutter would show beside it.
+    if (opts.keepGutter !== false) document.documentElement.style.scrollbarGutter = 'stable';
   }
   holders++;
   let released = false;
@@ -20,6 +23,6 @@ export function lockScroll(): () => void {
     if (released) return;
     released = true;
     holders = Math.max(0, holders - 1);
-    if (holders === 0) document.body.style.overflow = saved;
+    if (holders === 0) { document.body.style.overflow = saved; document.documentElement.style.scrollbarGutter = ''; }
   };
 }

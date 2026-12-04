@@ -4,7 +4,7 @@
 
 .rec {
   display: flex; flex-direction: column; gap: 16px; padding: 16px 16px 16px; border-radius: var(--radius-lg);
-  border: 1px solid var(--border); background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 5%, var(--surface)) 0%, var(--surface) 140px);
+  border: 1px solid var(--border); background: linear-gradient(180deg, color-mix(in oklch, var(--primary) 5%, var(--surface)) 0%, var(--surface) 140px);
   box-shadow: var(--sh-xs);
 }
 .recHead { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
@@ -37,7 +37,7 @@
 .trackLine { position: absolute; left: 0; right: 0; top: 12px; height: 2px; border-radius: 1px; background: var(--border-strong); }
 .trackDot {
   position: absolute; top: 6px; width: 14px; height: 14px; margin-left: -8px; border-radius: 50%; background: var(--primary);
-  box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px color-mix(in srgb, var(--primary) 35%, transparent);
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px color-mix(in oklch, var(--primary) 35%, transparent);
 }
 .trackEnd { position: absolute; right: 0; top: -2px; font-size: var(--fs-micro); color: var(--text3); font-variant-numeric: tabular-nums; }
 .moments, .notes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -57,7 +57,7 @@
 .transcript { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; max-height: 420px; overflow-y: auto; padding-right: 8px; }
 .transcript li { display: flex; gap: 12px; align-items: baseline; }
 .transcript p { margin: 0; line-height: 22px; }
-.transcript mark, .notes mark { background: color-mix(in srgb, var(--warning-solid) 30%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.transcript mark, .notes mark { background: color-mix(in oklch, var(--warning-solid) 30%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
 
 .locked { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 12px; border-radius: var(--radius-sm); background: var(--sunken); color: var(--text2); font-size: var(--fs-small); }
 .none { margin: 0; color: var(--text3); font-size: var(--fs-small); }

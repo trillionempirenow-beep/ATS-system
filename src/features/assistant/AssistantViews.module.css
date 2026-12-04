@@ -67,7 +67,7 @@
 .table tbody td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 .table tbody tr:last-child td { border-bottom: 0; }
 .table tbody tr { transition: background .12s ease; }
-.table tbody tr:hover { background: color-mix(in srgb, var(--primary-subtle) 55%, transparent); }
+.table tbody tr:hover { background: color-mix(in oklch, var(--primary-subtle) 55%, transparent); }
 
 .sortBtn {
   display: inline-flex; align-items: center; gap: 6px; width: 100%; padding: 10px 14px;

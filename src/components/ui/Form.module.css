@@ -28,8 +28,13 @@
 .control:disabled { background: var(--sunken); border-color: var(--border); color: var(--text3); cursor: not-allowed; }
 .control:read-only:not(select) { background: var(--surface2); }
 .control[aria-invalid='true'] { border-color: var(--danger-solid); }
-.control[aria-invalid='true']:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger-solid) 26%, transparent); }
+.control[aria-invalid='true']:focus { box-shadow: 0 0 0 3px color-mix(in oklch, var(--danger-solid) 26%, transparent); }
 .controlSm { height: 32px; padding: 0 10px; font-size: var(--fs-small); }
+/* Touch screens: 16 px text (smaller makes iOS zoom into the field) and fields at least 40 px tall. */
+@media (pointer: coarse) {
+  .control { font-size: 16px; }
+  .controlSm { height: 40px; font-size: 16px; }
+}
 
 /* Leading icon (search, mail, lock) and a trailing slot (show password, clear). */
 .withIcon { position: relative; display: block; }
@@ -84,7 +89,7 @@
   height: 30px; padding: 0 12px; border-radius: var(--radius-sm); border: 0; background: transparent; color: var(--text2);
   font-size: var(--fs-small); font-weight: var(--fw-medium); white-space: nowrap; transition: background-color .12s var(--ease), color .12s var(--ease);
 }
-.segment:hover:not([aria-pressed='true']) { color: var(--text); background: color-mix(in srgb, var(--surface) 55%, transparent); }
+.segment:hover:not([aria-pressed='true']) { color: var(--text); background: color-mix(in oklch, var(--surface) 55%, transparent); }
 .segment[aria-pressed='true'] { background: var(--surface); color: var(--text); box-shadow: var(--sh-sm), 0 0 0 1px var(--border); }
 
 .dropzone {

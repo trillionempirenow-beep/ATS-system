@@ -73,12 +73,11 @@ export function PublicLayout() {
           <IconButton icon={open ? 'close' : 'menu'} label={open ? 'Close menu' : 'Open menu'} size={40} onClick={() => setOpen((v) => !v)} aria-expanded={open} />
         </div>
       </header>
-      {open ? (
-        <nav className={s.mobileNav} aria-label="Careers">
-          {links}
-          <Link to={hub} className={s.link}>{user ? 'Open workspace' : 'Recruiter hub'}</Link>
-        </nav>
-      ) : null}
+      {/* Always rendered so opening and closing animate, and a second tap reverses it mid-way. */}
+      <nav className={cx(s.mobileNav, open && s.mobileNavOpen)} aria-label="Careers" aria-hidden={!open}>
+        {links}
+        <Link to={hub} className={s.link}>{user ? 'Open workspace' : 'Recruiter hub'}</Link>
+      </nav>
       <main id="main" className={cx(s.main, home && s.mainFull)}>
         <Outlet />
       </main>

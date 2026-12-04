@@ -28,9 +28,9 @@ const teamOf = (j: PublicJobCardDto) => j.department || OTHER;
 
 function RoleRow({ job }: { job: PublicJobCardDto }) {
   return (
-    <Link to={`/jobs/${job.slug}`} className={s.role}>
+    <Link to={`/jobs/${job.slug}`} viewTransition className={s.role}>
       <div>
-        <strong className={s.roleTitle}>{job.title}</strong>
+        <strong className={s.roleTitle} style={{ viewTransitionName: `job-${job.slug}` }}>{job.title}</strong>
         {job.isUrgent ? <span className={s.urgent}>Urgent</span> : null}
         <div className={s.meta}>
           <span>{teamOf(job)}</span>

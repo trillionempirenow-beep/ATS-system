@@ -24,6 +24,7 @@ import { cx } from '@/lib/cx';
 import { scrollToTop } from '@/lib/motion';
 import { usePublicJob } from './api';
 import { RoleNotFound } from './RoleNotFound';
+import { clearDraft, loadDraft, loadProfile, saveDraft, saveProfile } from './applicantMemory';
 import s from './Careers.module.css';
 
 const formSchema = applyFieldsSchema.omit({ resumeUploadId: true, photoUploadId: true, confirm: true }).extend({ confirm: z.boolean() }).superRefine(refineApply);
@@ -75,14 +76,35 @@ export function ApplyPage() {
   const photo = useUpload('candidate_photo');
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [portfolioOpen, setPortfolioOpen] = useState(false);
   const [resumeError, setResumeError] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [result, setResult] = useState<ApplyResultDto | null>(null);
-  const { register, handleSubmit, control, setError, setFocus, setValue, getValues, trigger, formState: { errors, isSubmitting, isDirty, isSubmitted } } = useForm<FormValues>({
+  // `source` starts unchosen, so the select shows its placeholder.
+  const blank = { name: '', email: '', phoneCountry: 'PH', phoneNumber: '', coverLetter: '', whyUs: '', source: undefined, sourceOther: '', portfolio: '', confirm: false } as unknown as FormValues;
+  const { register, handleSubmit, control, reset, setError, setFocus, setValue, getValues, trigger, formState: { errors, isSubmitting, isDirty, isSubmitted } } = useForm<FormValues>({
     resolver,
-    defaultValues: { name: '', email: '', phoneCountry: 'PH', phoneNumber: '', coverLetter: '', whyUs: '', source: undefined, sourceOther: '', portfolio: '', confirm: false },
+    defaultValues: blank,
   });
   const v = useWatch({ control });
+  // Zeigarnik effect: an unfinished application for this role comes back where it was left.
+  // Default effect: otherwise, the contact details of the last application from this device are filled in.
+  const [memory, setMemory] = useState<'draft' | 'profile' | null>(null);
+  useEffect(() => {
+    const draft = loadDraft<Partial<FormValues>>(slug);
+    if (draft) { reset({ ...blank, ...draft, confirm: false }, { keepDefaultValues: true }); setMemory('draft'); return; }
+    const profile = loadProfile();
+    if (profile) { reset({ ...blank, ...profile }); setMemory('profile'); }
+    // Once per role.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
+  // Keep the unfinished application as it is typed (not the files, and not the consent box).
+  useEffect(() => {
+    if (!isDirty) return;
+    const t = window.setTimeout(() => { const { confirm: _c, ...rest } = getValues(); saveDraft(slug, rest); }, 500);
+    return () => window.clearTimeout(t);
+  }, [v, isDirty, slug, getValues]);
+  const startOver = () => { clearDraft(slug); reset(blank); setMemory(null); };
   useEffect(() => { if (job.data) document.title = `Apply · ${job.data.title}`; }, [job.data]);
   useEffect(() => () => { if (photoPreview) URL.revokeObjectURL(photoPreview); }, [photoPreview]);
 
@@ -112,15 +134,22 @@ export function ApplyPage() {
 
   if (result) {
     return (
+      // Peak-end rule: the last screen of the journey is its high point, and says what happens next.
       <div className={s.result} role="status">
-        <span className={s.resultIcon}><Icon name="checkcircle" size={28} /></span>
-        <h1 className={s.resultTitle}>Your application has been received.</h1>
+        <span className={cx(s.resultIcon, s.resultPop)}><Icon name="checkcircle" size={28} /></span>
+        <h1 className={s.resultTitle}>You applied for {j.title}</h1>
         <p style={{ color: 'var(--text2)' }}>
           {result.confirmationEmail === 'sent'
             ? <>We sent a confirmation to <strong>{result.email}</strong>. Keep your application ID to check progress at any time.</>
             : <>Keep your application ID and the email you used (<strong>{result.email}</strong>) to check progress at any time.</>}
         </p>
         <div className={s.idBox}><span>Application ID</span><strong>{result.applicationId}</strong></div>
+        <ol className={s.nextSteps} aria-label="What happens next">
+          <li className={s.nextDone}><strong>Applied</strong><span>Today. You can follow every step on your status page.</span></li>
+          <li><strong>Review</strong><span>The hiring team reads your application.</span></li>
+          <li><strong>Interview</strong><span>If it's a match, you pick a time and join from your browser.</span></li>
+          <li><strong>Decision</strong><span>You hear back either way, with a reason if it's a no.</span></li>
+        </ol>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
           <ButtonLink to={result.statusPath}>View application status</ButtonLink>
           <ButtonLink to="/jobs" variant="secondary">Browse other open roles</ButtonLink>
@@ -152,6 +181,8 @@ export function ApplyPage() {
     try {
       const payload: ApplyInput = { ...values, confirm: true, resumeUploadId: resume.state!.id!, photoUploadId: photo.state?.id ?? null } as ApplyInput;
       const res = await api.post<ApplyResultDto>(`/public/jobs/${encodeURIComponent(j.slug)}/apply`, payload);
+      clearDraft(slug);
+      saveProfile({ name: values.name, email: values.email, phoneCountry: values.phoneCountry ?? 'PH', phoneNumber: values.phoneNumber ?? '' });
       setResult(res);
       scrollToTop();
     } catch (e) {
@@ -176,7 +207,26 @@ export function ApplyPage() {
       </header>
       <form className={s.applyGrid} onSubmit={onSubmit} noValidate>
         <div className={s.formCard}>
+          {/* Goal-gradient effect: progress stays in view on phones (the summary card is far below), and the
+              message warms up as the end gets close. */}
+          <div className={s.goal} aria-live="polite">
+            <span className={s.goalText}>
+              {doneCount === progress.length ? 'All set. Review and submit below'
+                : doneCount === progress.length - 1 ? 'Almost there: 1 step to go'
+                : `${doneCount} of ${progress.length} done`}
+            </span>
+            <span className={s.goalBar} aria-hidden><i style={{ width: `${(doneCount / progress.length) * 100}%` }} /></span>
+          </div>
+          {memory === 'draft' ? (
+            <Notice tone="info" title="Welcome back: your unfinished application is here">
+              We kept your answers on this device. Attach your resume again to finish. <button type="button" className={s.inlineLink} onClick={startOver}>Start over</button>
+            </Notice>
+          ) : memory === 'profile' ? (
+            <p className={s.memoryNote}>Your details are filled in from your last application on this device. <button type="button" className={s.inlineLink} onClick={startOver}>Clear them</button></p>
+          ) : null}
           {formError ? <Notice tone="danger">{formError}</Notice> : null}
+          {/* Common region and proximity: the long form reads as three short groups. */}
+          <h2 className={s.formSection}>About you</h2>
           <div className={formStyles.grid2}>
             <Field label="Full name" required error={errors.name?.message}><TextInput autoComplete="name" {...register('name')} /></Field>
             <Field label="Email" required error={errors.email?.message}><TextInput type="email" autoComplete="email" spellCheck={false} {...register('email')} /></Field>
@@ -206,6 +256,7 @@ export function ApplyPage() {
                 })} />
             </div>
           </Field>
+          <h2 className={s.formSection}>Your application</h2>
           <div className={formStyles.grid2}>
             <Field label="How did you hear about us?" required error={errors.source?.message}>
               <Select placeholder="Select an option" {...register('source')} options={Object.entries(APPLY_SOURCES).map(([value, label]) => ({ value, label }))} />
@@ -220,10 +271,16 @@ export function ApplyPage() {
           <Field label={`Why do you want to work at ${company}?`} required error={errors.whyUs?.message}>
             <Textarea rows={4} maxLength={4000} {...register('whyUs')} />
           </Field>
-          <Field label="Portfolio URL" optional error={errors.portfolio?.message}>
-            <TextInput type="url" icon="link" autoComplete="url" spellCheck={false} placeholder="https://yourportfolio.com…" {...register('portfolio')} />
-          </Field>
+          {/* Progressive disclosure: optional, so it stays a link until wanted (always shown once filled in or in error). */}
+          {portfolioOpen || errors.portfolio || v.portfolio?.trim() ? (
+            <Field label="Portfolio URL" optional error={errors.portfolio?.message}>
+              <TextInput type="url" icon="link" autoComplete="url" spellCheck={false} placeholder="https://yourportfolio.com…" autoFocus={portfolioOpen && !v.portfolio} {...register('portfolio')} />
+            </Field>
+          ) : (
+            <button type="button" className={s.addLink} onClick={() => setPortfolioOpen(true)}><Icon name="plus" size={16} />Add a portfolio link</button>
+          )}
 
+          <h2 className={s.formSection}>Files</h2>
           <div className={formStyles.field}>
             <span className={formStyles.label}>Profile picture <span className={formStyles.optional}>optional</span></span>
             <div className={s.photoRow}>
@@ -293,8 +350,8 @@ export function ApplyPage() {
         </aside>
       </form>
       <Modal open={blocker.state === 'blocked'} onClose={() => blocker.reset?.()} title="Leave your application?" role="alertdialog"
-        footer={<><Button variant="secondary" onClick={() => blocker.reset?.()}>Keep editing</Button><Button variant="danger" onClick={() => blocker.proceed?.()}>Leave and discard</Button></>}>
-        <p style={{ color: 'var(--text2)' }}>Your application hasn't been submitted. If you leave now, what you've entered and uploaded is lost.</p>
+        footer={<><Button variant="secondary" onClick={() => blocker.reset?.()}>Keep editing</Button><Button variant="danger" onClick={() => blocker.proceed?.()}>Leave for now</Button></>}>
+        <p style={{ color: 'var(--text2)' }}>Your application hasn't been submitted. Your answers stay saved on this device for 7 days, but uploaded files are not kept.</p>
       </Modal>
     </div>
   );

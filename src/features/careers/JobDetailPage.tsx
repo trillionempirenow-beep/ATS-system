@@ -10,6 +10,7 @@ import { formatDate } from '@/lib/format';
 import { usePublicJob } from './api';
 import { JobCard } from './JobCard';
 import { RoleNotFound } from './RoleNotFound';
+import { hasDraft } from './applicantMemory';
 import s from './Careers.module.css';
 
 function Bullets({ title, items }: { title: string; items: string[] }) {
@@ -52,7 +53,7 @@ export function JobDetailPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      <Link to="/jobs" className={s.back}><Icon name="arrowl" size={16} />Back to roles</Link>
+      <Link to="/jobs" viewTransition className={s.back}><Icon name="arrowl" size={16} />Back to roles</Link>
       <div className={s.detail}>
         <article className={s.detailMain}>
           <header className={s.detailHead}>
@@ -61,7 +62,7 @@ export function JobDetailPage() {
               {j.isUrgent ? <Badge tone="warning" icon="flag">Urgent hiring</Badge> : null}
               <Badge tone="info">{EMPLOYMENT_TYPE_LABELS[j.employmentType]}</Badge>
             </div>
-            <h1 className={s.displayS} style={{ fontSize: 36, lineHeight: '44px' }}>{j.title}</h1>
+            <h1 className={s.displayS} style={{ fontSize: 36, lineHeight: '44px', viewTransitionName: `job-${j.slug}` }}>{j.title}</h1>
             <div className={s.detailMeta}>
               <span><Icon name="pin" size={15} />{j.location || 'Location flexible'}</span>
               <span><Icon name="clock" size={15} />Posted {formatDate(j.postedAt)}</span>
@@ -92,8 +93,9 @@ export function JobDetailPage() {
 
         <aside className={s.aside}>
           <div className={s.applyCard}>
+            {/* Zeigarnik effect: an application started on this device is offered to be finished. */}
             {j.acceptingApplications ? (
-              <ButtonLink to={`/jobs/${j.slug}/apply`} size="lg" fullWidth icon="send">Apply for this role</ButtonLink>
+              <ButtonLink to={`/jobs/${j.slug}/apply`} size="lg" fullWidth icon="send">{hasDraft(j.slug) ? 'Continue your application' : 'Apply for this role'}</ButtonLink>
             ) : (
               <>
                 <Notice tone={j.full ? 'danger' : 'warning'} title={j.full ? 'Applications closed' : 'Not accepting applications'}>{j.closedReason}</Notice>

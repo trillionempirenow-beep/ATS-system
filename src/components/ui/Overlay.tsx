@@ -182,7 +182,7 @@ export function Menu({ trigger, items, align = 'right', header }: { trigger: (pr
       {trigger({ onClick: () => setOpen((v) => !v), 'aria-expanded': open, 'aria-haspopup': 'menu' })}
       {open ? createPortal(
         <div ref={menu} className={cx(s.menu, pos?.up && s.menuUp)} role="menu"
-          style={pos ? { top: pos.top, left: pos.left, right: pos.right } : { visibility: 'hidden', top: 0, left: 0 }}>
+          style={pos ? { top: pos.top, left: pos.left, right: pos.right, transformOrigin: `${pos.up ? 'bottom' : 'top'} ${pos.right !== undefined ? 'right' : 'left'}` } : { visibility: 'hidden', top: 0, left: 0 }}>
           {header ? <div className={s.menuHeader}>{header}</div> : null}
           {items.filter((i) => !i.hidden).map((i) => (
             <div key={i.label}>

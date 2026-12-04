@@ -369,7 +369,7 @@ export function CallStage(p: Props) {
     // Only on entering the call; later choices (joining without devices) stand.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => lockScroll(), []);
+  useEffect(() => lockScroll({ keepGutter: false }), []);
 
   // The interview itself is between the interviewer and the candidate. Everyone else
   // (guests, other hiring team) watches from a row of small tiles, so they never look

@@ -87,14 +87,14 @@
   flex: 1; min-width: 0; display: flex; flex-direction: column;
   /* A faint dot grid (1.5 px dots every 44 px, as on the careers home) under the soft top glows. */
   background:
-    radial-gradient(900px 340px at 12% -120px, color-mix(in srgb, var(--primary) 10%, transparent), transparent 70%),
-    radial-gradient(700px 300px at 92% -140px, color-mix(in srgb, #1FA6C4 8%, transparent), transparent 70%),
+    radial-gradient(900px 340px at 12% -120px, color-mix(in oklch, var(--primary) 10%, transparent), transparent 70%),
+    radial-gradient(700px 300px at 92% -140px, color-mix(in oklch, #1FA6C4 8%, transparent), transparent 70%),
     radial-gradient(circle, var(--bg-dot) 1.5px, transparent 1.6px) 22px 22px / 44px 44px;
 }
 .header {
   position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; flex: none;
   height: var(--header-h); padding: 0 var(--page-pad); border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface) 78%, transparent); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px);
+  background: color-mix(in oklch, var(--surface) 78%, transparent); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px);
 }
 .headerLeft, .headerRight { display: flex; align-items: center; gap: 8px; }
 /* The role's panel name, led by a small mark in the logo's amber-to-orange. */
@@ -115,7 +115,7 @@
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px var(--page-pad);
   background: var(--teal-bg); color: var(--teal-fg); border-bottom: 1px solid var(--teal-border); font-weight: var(--fw-semibold); font-size: var(--fs-small);
 }
-.liveDot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal-solid); box-shadow: 0 0 0 4px color-mix(in srgb, var(--teal-solid) 25%, transparent); animation: pulse 1.6s ease-in-out infinite; }
+.liveDot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal-solid); box-shadow: 0 0 0 4px color-mix(in oklch, var(--teal-solid) 25%, transparent); animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 7px transparent; } }
 
 .popover {

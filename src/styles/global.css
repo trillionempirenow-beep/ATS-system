@@ -276,3 +276,22 @@ input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; }
   border: 0;
 }
 
+
+/* ---- Design fundamentals, applied everywhere ---- */
+/* Widows: paragraphs wrap so the last line is never one lonely word (headings already balance). */
+p, li, dd, figcaption, blockquote, label { text-wrap: pretty; }
+/* Tabular numbers: in tables and timers, digits keep one width so columns line up and counters never jitter. */
+table, time, output, [data-num] { font-variant-numeric: tabular-nums; }
+/* Affordance: anything disabled says so before you click it. */
+:disabled, [aria-disabled='true'] { cursor: not-allowed; }
+/* Touch targets: on touch screens, checkboxes and radios grow to a size a thumb can hit. */
+@media (pointer: coarse) {
+  input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; }
+}
+/* Shared element transitions: a link that asks for it morphs matching elements into the next page
+   (a job's title becomes the heading of its page), quickly, and not at all for reduced motion. */
+::view-transition-group(*) { animation-duration: 320ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

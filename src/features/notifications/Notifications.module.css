@@ -1,7 +1,7 @@
 .item { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 16px 16px; border: 0; border-bottom: 1px solid var(--border); background: var(--surface); text-align: left; color: var(--text); position: relative; }
 .item:last-child { border-bottom: 0; }
 .item:hover { background: var(--surface2); }
-.unread { background: color-mix(in srgb, var(--primary-subtle) 55%, var(--surface)); }
+.unread { background: color-mix(in oklch, var(--primary-subtle) 55%, var(--surface)); }
 .compact { padding: 12px 16px; }
 .icon { width: 32px; height: 32px; flex: none; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; background: var(--sunken); color: var(--text2); }
 .p_high { background: var(--warning-bg); color: var(--warning-fg); }

@@ -18,6 +18,8 @@ import { useToast } from '@/components/ui/Toast';
 import { api, ApiError, errorMessage } from '@/lib/api';
 import { formatDate, formatTime, formatWeekday } from '@/lib/format';
 import { cx } from '@/lib/cx';
+// Recognition over recall: the email last used to apply on this device is filled in.
+import { loadProfile } from './applicantMemory';
 import s from './Careers.module.css';
 
 const linksForm = z.object({ email: z.string().trim().email('Enter a valid email address.') });
@@ -207,7 +209,7 @@ export function StatusPage() {
   const id = params.get('id') ?? '';
   const key = params.get('k') ?? '';
   const signed = Boolean(email && /^\d+$/.test(id) && key);
-  const { register, handleSubmit, getValues, formState: { errors } } = useForm<LinksForm>({ resolver: zodResolver(linksForm), defaultValues: { email } });
+  const { register, handleSubmit, getValues, formState: { errors } } = useForm<LinksForm>({ resolver: zodResolver(linksForm), defaultValues: { email: email || loadProfile()?.email || '' } });
   useEffect(() => { document.title = 'Application status · Careers'; }, []);
 
   const lookup = useQuery({

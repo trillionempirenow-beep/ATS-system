@@ -5,7 +5,7 @@
 .caret { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--text3); pointer-events: none; }
 
 /* 3:2 flags with a hairline edge, so white flags (Japan, Singapore) still read on a light surface. */
-.flag { flex: none; width: 21px; height: 14px; border-radius: 2px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent); }
+.flag { flex: none; width: 21px; height: 14px; border-radius: 2px; box-shadow: 0 0 0 1px color-mix(in oklch, var(--text) 14%, transparent); }
 .flagBlank { display: inline-block; background: var(--sunken); }
 
 .pop {

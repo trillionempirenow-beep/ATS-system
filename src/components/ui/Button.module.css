@@ -27,6 +27,11 @@
 }
 .btn[aria-busy='true'] { cursor: progress; }
 
+/* Touch targets: on touch screens small and icon buttons keep their look but take taps from a larger area around them. */
+@media (pointer: coarse) {
+  .btn, .iconBtn { position: relative; }
+  .sm::after, .iconBtn::after { content: ''; position: absolute; inset: -6px; }
+}
 .sm { height: 32px; padding: 0 12px; font-size: var(--fs-small); line-height: var(--lh-small); gap: 6px; }
 .lg { height: 48px; padding: 0 22px; font-size: var(--fs-lead); }
 .full { width: 100%; }
@@ -45,7 +50,7 @@
 .ghost:disabled { background: transparent; border-color: transparent; }
 
 .subtle { background: var(--primary-subtle); color: var(--primary-subtle-fg); }
-.subtle:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 18%, var(--surface)); }
+.subtle:hover:not(:disabled) { background: color-mix(in oklch, var(--primary) 18%, var(--surface)); }
 
 .danger { background: var(--danger-solid); border-color: var(--danger-solid); color: var(--danger-solid-fg); }
 .danger:hover:not(:disabled) { background: var(--danger-fg); border-color: var(--danger-fg); }

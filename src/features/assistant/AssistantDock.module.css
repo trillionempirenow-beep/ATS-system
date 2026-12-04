@@ -39,7 +39,7 @@
   pointer-events: none;
 }
 .robot {
-  filter: drop-shadow(0 12px 22px color-mix(in srgb, var(--brand-panel) 28%, transparent));
+  filter: drop-shadow(0 12px 22px color-mix(in oklch, var(--brand-panel) 28%, transparent));
   transition: transform .2s var(--ease-out), filter .2s ease;
 }
 /* The wave sits on the still robot and only shows once it is actually playing. */
@@ -270,7 +270,7 @@
   border-color: var(--danger-solid);
   color: var(--danger-solid-fg);
   transform: scale(1.08);
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--danger-solid) 18%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in oklch, var(--danger-solid) 18%, transparent);
 }
 .micOn:hover:not(:disabled) { color: var(--danger-solid-fg); }
 
@@ -308,7 +308,7 @@
     display: block;
     width: 60px;
     height: auto;
-    filter: drop-shadow(0 8px 16px color-mix(in srgb, var(--brand-panel) 30%, transparent));
+    filter: drop-shadow(0 8px 16px color-mix(in oklch, var(--brand-panel) 30%, transparent));
     transition: transform .3s var(--ease-out);
   }
   .launcher:focus-visible .chipHead { filter: drop-shadow(0 0 0 var(--primary)) drop-shadow(0 0 4px var(--primary)); }

@@ -37,7 +37,7 @@
 .statGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--section-gap); }
 .stat {
   position: relative; min-height: calc(112px - var(--compact-trim, 0px)); padding: 20px var(--card-pad); display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: hidden;
-  background: radial-gradient(160px 100px at 100% 0, color-mix(in srgb, var(--primary) 9%, transparent), transparent 75%), var(--surface);
+  background: radial-gradient(160px 100px at 100% 0, color-mix(in oklch, var(--primary) 9%, transparent), transparent 75%), var(--surface);
   border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--sh-xs);
 }
 .statLabel { font-size: var(--fs-small); line-height: var(--lh-small); font-weight: var(--fw-medium); color: var(--text2); }
