@@ -140,6 +140,29 @@ describe('careers site rules', () => {
     expect(sent.map((r) => r.to_address)).toEqual(['maya.chen@example.com']);
   });
 
+  it('applying with an email already on file never replaces that candidate\'s details or main CV', async () => {
+    const { sql } = await import('../../server/db/client.js');
+    const apply = async (slug: string, name: string, phoneNumber: string, cv: string) => {
+      const pdf = Buffer.from(`%PDF-1.4 ${cv} padding`);
+      const ticket = (await (await anon()).post('/api/v1/uploads').send({ purpose: 'resume', fileName: `${cv}.pdf`, size: pdf.length }).expect(201)).body.data;
+      await (await anon()).put(new URL(ticket.url).pathname).set('Content-Type', 'application/pdf').send(pdf).expect(200);
+      return (await anon()).post(`/api/v1/public/jobs/${slug}/apply`).send({
+        name, email: 'rosa.lima@example.com', phoneCountry: 'PH', phoneNumber, coverLetter: 'Hi', whyUs: 'Because', source: 'linkedin',
+        confirm: true, resumeUploadId: ticket.uploadId,
+      });
+    };
+    const slugs = (await (await anon()).get('/api/v1/public/jobs')).body.data.jobs.filter((j: { full: boolean }) => !j.full).map((j: { slug: string }) => j.slug);
+    expect((await apply(slugs[0], 'Rosa Lima', '917 123 4567', 'real-cv')).status).toBe(201);
+    expect((await apply(slugs[1], 'Someone Else', '917 999 9999', 'fake-cv')).status).toBe(201);
+
+    const [c] = await sql<{ first_name: string; last_name: string; phone: string }[]>`select first_name, last_name, phone from candidates where email = 'rosa.lima@example.com'`;
+    expect(c).toMatchObject({ first_name: 'Rosa', last_name: 'Lima' });
+    expect(c!.phone).toContain('917 123 4567');
+    const docs = await sql<{ original_name: string; is_primary: boolean }[]>`
+      select d.original_name, d.is_primary from candidate_documents d join candidates c on c.id = d.candidate_id where c.email = 'rosa.lima@example.com' order by d.id`;
+    expect(docs).toEqual([{ original_name: 'real-cv.pdf', is_primary: true }, { original_name: 'fake-cv.pdf', is_primary: false }]);
+  });
+
   it('shows rejection feedback and a suggested role', async () => {
     const res = await (await anon()).post('/api/v1/public/status').send(await signedStatus('pedro.alves@example.com', 11));
     expect(res.body.data.application.rejected).toBe(true);

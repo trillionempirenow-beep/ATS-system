@@ -162,8 +162,8 @@ type SidePlan = { at: 'right' | 'bottom'; cols: number; cap: number; tileW: numb
 /**
  * Where everyone outside the big area goes: one column of large tiles on the right, which
  * scrolls when the room is crowded, or one row underneath (phones, upright screens, a side
- * panel open), whichever leaves the big area (shape `mainRatio`) larger. In the row, whoever
- * does not fit is folded into a "+N" tile.
+ * panel open), whichever leaves the big area (shape `mainRatio`) larger. Whoever does not
+ * fit (the row's width, or the column's 8) is folded into a "+N" tile.
  */
 function planSide(w: number, h: number, n: number, forceBottom: boolean, mainRatio: number, screen: { phone: boolean; phoneOnItsSide: boolean }): SidePlan {
   const bottomTileW = Math.round(Math.min(220, Math.max(104, w * 0.2)));
@@ -178,9 +178,10 @@ function planSide(w: number, h: number, n: number, forceBottom: boolean, mainRat
   // A phone on its side is wide but short: there the grid on the right can still win.
   if (forceBottom || (w < 860 && !screen.phoneOnItsSide) || w < h * 1.2) return bottom;
 
-  // One column of large tiles; when more people are in the room than fit, the column scrolls.
+  // One column of large tiles that scrolls when it runs past the screen. At most 8 videos play
+  // there (each one costs decoding work); everyone past that is folded into a "+N" tile.
   const sideW = Math.round(Math.min(380, Math.max(240, w * 0.24)));
-  const right: SidePlan = { at: 'right', cols: 1, cap: Infinity, tileW: sideW, tileH: Math.round(sideW * 9 / 16) };
+  const right: SidePlan = { at: 'right', cols: 1, cap: 8, tileW: sideW, tileH: Math.round(sideW * 9 / 16) };
 
   // How tall the big area's content can be with each choice; the column on the right wins ties.
   const rightH = Math.min((w - sideW - GAP) / mainRatio, h);

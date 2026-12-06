@@ -44,6 +44,10 @@ export function startSmoothScroll(): () => void {
   const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
 
   const onWheel = (e: WheelEvent) => {
+    // A dialog has locked the page (lib/scrollLock): the page behind it must not move.
+    if (document.body.style.overflow === 'hidden') return;
+    // Small pixel steps come from trackpads, which are smooth already: easing them only adds lag.
+    if (e.deltaMode === 0 && Math.abs(e.deltaY) < 40) return;
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || insideScrollable(e.target)) return;
     const unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1;
     e.preventDefault();

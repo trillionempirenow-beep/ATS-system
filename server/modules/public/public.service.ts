@@ -145,8 +145,9 @@ export async function apply(slug: string, input: z.infer<typeof applySchema>, ip
 
   let applicationId: number;
   let candidateId: number;
+  let resumeIsPrimary: boolean;
   try {
-    ({ applicationId, candidateId } = await transaction(async (tx) => {
+    ({ applicationId, candidateId, resumeIsPrimary } = await transaction(async (tx) => {
       const lock = await repo.lockJobForApply(tx, job.id);
       if (!lock) throw notFound('This job is no longer accepting applications.');
       if (lock.applicant_limit !== null && lock.applications >= lock.applicant_limit) {
@@ -156,9 +157,11 @@ export async function apply(slug: string, input: z.infer<typeof applySchema>, ip
       let cid: number;
       if (existing) {
         cid = existing.id;
-        await tx`update candidates set first_name = ${first ?? input.name}, last_name = ${last}, phone = ${phone},
-                   portfolio_url = ${input.portfolio || null}, source = ${source},
-                   profile_image = coalesce(${photo?.path ?? null}, profile_image), consent_at = now(), record_status = 'active'
+        // Nothing proves this person owns the email, so an existing candidate's details are only filled in, never replaced.
+        await tx`update candidates set first_name = coalesce(nullif(first_name, ''), ${first ?? input.name}),
+                   last_name = coalesce(nullif(last_name, ''), ${last}), phone = coalesce(nullif(phone, ''), ${phone}),
+                   portfolio_url = coalesce(nullif(portfolio_url, ''), ${input.portfolio || null}), source = coalesce(nullif(source, ''), ${source}),
+                   profile_image = coalesce(profile_image, ${photo?.path ?? null}), consent_at = now(), record_status = 'active'
                  where id = ${cid}`;
       } else {
         const [c] = await tx<{ id: number }[]>`
@@ -170,12 +173,15 @@ export async function apply(slug: string, input: z.infer<typeof applySchema>, ip
       const [a] = await tx<{ id: number }[]>`
         insert into applications (candidate_id, job_id, cover_letter, why_us) values (${cid}, ${job.id}, ${input.coverLetter}, ${input.whyUs})
         returning id`;
-      await tx`update candidate_documents set is_primary = false where candidate_id = ${cid}`;
-      await tx`insert into candidate_documents (candidate_id, storage_path, original_name, extension, mime_type, byte_size, is_primary)
-               values (${cid}, ${resume.path}, ${resume.originalName}, ${resume.extension}, ${resume.mime}, ${resume.size}, true)`;
+      // The new CV is kept, but only becomes the main one when the candidate has none yet.
+      const [doc] = await tx<{ is_primary: boolean }[]>`
+        insert into candidate_documents (candidate_id, storage_path, original_name, extension, mime_type, byte_size, is_primary)
+        values (${cid}, ${resume.path}, ${resume.originalName}, ${resume.extension}, ${resume.mime}, ${resume.size},
+                not exists (select 1 from candidate_documents where candidate_id = ${cid} and is_primary))
+        returning is_primary`;
       await audit({ userId: null, action: 'application_submitted', entityType: 'application', entityId: a!.id,
         details: { job: job.title, source: APPLY_SOURCES[input.source] ?? source }, ip }, tx);
-      return { applicationId: a!.id, candidateId: cid };
+      return { applicationId: a!.id, candidateId: cid, resumeIsPrimary: doc!.is_primary };
     }));
   } catch (e) {
     await storage.remove(BUCKETS.resumes, [resume.path]).catch(() => undefined);
@@ -188,7 +194,7 @@ export async function apply(slug: string, input: z.infer<typeof applySchema>, ip
   try {
     const parsed = await extractDocumentText(resume.data, resume.extension);
     if (!parsed.error && parsed.text) {
-      await sql`update candidates set resume_text = ${parsed.text.slice(0, 60000)} where id = ${candidateId}`;
+      if (resumeIsPrimary) await sql`update candidates set resume_text = ${parsed.text.slice(0, 60000)} where id = ${candidateId}`;
       await sql`update candidate_documents set parsed = true where storage_path = ${resume.path}`;
     }
   } catch (e) {
@@ -197,18 +203,24 @@ export async function apply(slug: string, input: z.infer<typeof applySchema>, ip
   // Once, in the background: the AI analysis and this applicant's fit for every other open job.
   inBackground(`application ${applicationId}`, () => analyseApplicationOnce(applicationId));
 
-  const b = await brand();
-  const emailResult = await sendEmail({
-    key: `application-received:${applicationId}`,
-    template: 'application-received',
-    to: input.email,
-    email: applicationReceived(b, {
-      candidateName: first ?? input.name,
-      jobTitle: job.title,
-      applicationId,
-      statusUrl: statusLink(applicationId, input.email),
-    }),
-  });
+  // The application is saved: from here on a failure is logged, never shown to the applicant as a failed application.
+  let confirmationEmail: ApplyResultDto['confirmationEmail'] = 'failed';
+  try {
+    const b = await brand();
+    confirmationEmail = (await sendEmail({
+      key: `application-received:${applicationId}`,
+      template: 'application-received',
+      to: input.email,
+      email: applicationReceived(b, {
+        candidateName: first ?? input.name,
+        jobTitle: job.title,
+        applicationId,
+        statusUrl: statusLink(applicationId, input.email),
+      }),
+    })).outcome;
+  } catch (e) {
+    console.warn(`[apply] confirmation email for application ${applicationId} failed`, e);
+  }
 
   const followers = [job.created_by, job.owner_id].filter((x): x is number => x !== null);
   await notifyMany(followers, {
@@ -219,14 +231,14 @@ export async function apply(slug: string, input: z.infer<typeof applySchema>, ip
     actionLabel: 'Open candidate',
     entityType: 'application',
     entityId: applicationId,
-  });
+  }).catch((e) => console.warn(`[apply] notifying the hiring team of application ${applicationId} failed`, e));
 
   emitN8nEvent('application.submitted', {
     applicationId, candidateId, jobId: job.id, jobTitle: job.title, candidateName: input.name, candidateEmail: input.email,
-    source, emailSentByApp: emailResult.outcome === 'sent',
+    source, emailSentByApp: confirmationEmail === 'sent',
   });
 
-  return { applicationId, email: input.email, jobTitle: job.title, confirmationEmail: emailResult.outcome, statusPath: statusPath(applicationId, input.email) };
+  return { applicationId, email: input.email, jobTitle: job.title, confirmationEmail, statusPath: statusPath(applicationId, input.email) };
 }
 
 async function candidateInterviews(applicationId: number): Promise<CandidateInterviewDto[]> {
