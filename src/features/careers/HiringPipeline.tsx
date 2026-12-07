@@ -178,16 +178,21 @@ export function HiringPipeline({ labels }: { labels: string[] }) {
     window.addEventListener('resize', onResize);
 
     let raf = 0;
-    if (!reduce) {
-      let last = performance.now();
-      const frame = (now: number) => {
-        const dt = Math.min(0.05, (now - last) / 1000); last = now;
-        if (!document.hidden) { step(dt); draw(); }
-        raf = requestAnimationFrame(frame);
-      };
-      raf = requestAnimationFrame(frame);
-    }
+    // Runs only while on screen: off screen it would compete with scrolling for every frame.
+    let visible = true;
+    let last = performance.now();
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (!document.hidden) { step(dt); draw(); }
+      raf = visible ? requestAnimationFrame(frame) : 0;
+    };
+    const io = new IntersectionObserver(([e]) => {
+      visible = !!e?.isIntersecting;
+      if (visible && !raf && !reduce) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    });
+    if (!reduce) { io.observe(root); raf = requestAnimationFrame(frame); }
     return () => {
+      io.disconnect();
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
       root.replaceChildren();

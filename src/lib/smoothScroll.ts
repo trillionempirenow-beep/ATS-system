@@ -1,14 +1,15 @@
 /**
  * Smooth scrolling for the careers pages.
- * - The mouse wheel glides: each notch moves a target and the page eases toward it.
- * - Jumps to a section (nav links, team chips) ease to it the same way.
- * Touch screens, people who prefer reduced motion, scrollable boxes inside the page and pinch-zoom
- * keep the browser's own behaviour. Keyboard and scrollbar scrolling stay native; the target
- * re-syncs to wherever the page actually is.
+ * - Every wheel and trackpad movement moves a target; the page eases toward it, frame-rate independent.
+ *   All of them go through the glide: mixing native and eased steps made the page snap back and stutter.
+ * - Scrollbar drags, keys and find-in-page move the page natively; the glide notices and lets go.
+ * - Nothing is hijacked on touch screens, for reduced motion, inside boxes that scroll on their own,
+ *   or while a dialog has locked the page (lib/scrollLock).
+ * Jumps to a section (nav links, team chips) ease there the same way.
  */
 
 /** How quickly the page closes the gap to its target: the share covered per 1/60 s frame. */
-const EASE = 0.13;
+const EASE = 0.12;
 
 interface Scroller { scrollTo: (y: number) => void; jump: (y: number) => void }
 let active: Scroller | null = null;
@@ -16,13 +17,18 @@ let active: Scroller | null = null;
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const maxScroll = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
 const clamp = (y: number) => Math.min(maxScroll(), Math.max(0, y));
+const locked = () => document.body.style.overflow === 'hidden';
 
-/** True when the wheel is over something that scrolls on its own (a textarea, a list, a dialog). */
-function insideScrollable(start: EventTarget | null): boolean {
+/** True when the wheel is over something that scrolls on its own (a textarea, a list, a menu). */
+function insideScrollable(start: EventTarget | null, dy: number): boolean {
   let el = start instanceof Element ? start : null;
   while (el && el !== document.body && el !== document.documentElement) {
     const { overflowY } = getComputedStyle(el);
-    if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return true;
+    if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight) {
+      // Only while it can still move that way; at its end the page takes over.
+      const atEnd = dy > 0 ? el.scrollTop + el.clientHeight >= el.scrollHeight - 1 : el.scrollTop <= 0;
+      if (!atEnd) return true;
+    }
     el = el.parentElement;
   }
   return false;
@@ -32,41 +38,36 @@ function insideScrollable(start: EventTarget | null): boolean {
 export function startSmoothScroll(): () => void {
   if (reducedMotion() || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return () => {};
 
-  let target = window.scrollY, y = window.scrollY, raf = 0, last = 0;
+  let target = window.scrollY, y = target, set = target, raf = 0, last = 0;
 
+  const stop = () => { cancelAnimationFrame(raf); raf = 0; };
   const frame = (now: number) => {
+    // The page moved without us (scrollbar drag, keys, find-in-page): follow it instead of fighting.
+    if (Math.abs(window.scrollY - set) > 2) { target = y = set = window.scrollY; raf = 0; return; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    // Frame-rate independent easing: the same glide on 60 Hz and 144 Hz screens.
     y += (target - y) * (1 - Math.pow(1 - EASE, dt * 60));
-    if (Math.abs(target - y) < 0.4) { y = target; raf = 0; } else raf = requestAnimationFrame(frame);
-    window.scrollTo({ top: y, behavior: 'instant' });
+    if (Math.abs(target - y) < 0.5) { y = target; raf = 0; } else raf = requestAnimationFrame(frame);
+    window.scrollTo(0, y);
+    set = window.scrollY;
   };
   const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
 
   const onWheel = (e: WheelEvent) => {
-    // A dialog has locked the page (lib/scrollLock): the page behind it must not move.
-    if (document.body.style.overflow === 'hidden') return;
-    // Small pixel steps come from trackpads, which are smooth already: easing them only adds lag.
-    if (e.deltaMode === 0 && Math.abs(e.deltaY) < 40) return;
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || insideScrollable(e.target)) return;
-    const unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1;
+    if (e.defaultPrevented || e.ctrlKey || locked() || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const dy = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1);
+    if (insideScrollable(e.target, dy)) return;
     e.preventDefault();
-    target = clamp(target + e.deltaY * unit);
+    if (!raf) target = y = set = window.scrollY;
+    target = clamp(target + dy);
     run();
   };
-  // Keyboard, scrollbar drag and anchor jumps move the page natively: follow them while we are idle.
-  const onScroll = () => { if (!raf) { target = y = window.scrollY; } };
 
   window.addEventListener('wheel', onWheel, { passive: false });
-  window.addEventListener('scroll', onScroll, { passive: true });
   active = {
-    scrollTo: (to) => { target = clamp(to); run(); },
-    jump: (to) => { cancelAnimationFrame(raf); raf = 0; target = y = clamp(to); window.scrollTo({ top: y, behavior: 'instant' }); },
+    scrollTo: (to) => { if (!raf) target = y = set = window.scrollY; target = clamp(to); run(); },
+    jump: (to) => { stop(); target = y = clamp(to); window.scrollTo(0, y); set = window.scrollY; },
   };
-  return () => {
-    cancelAnimationFrame(raf); raf = 0; active = null;
-    window.removeEventListener('wheel', onWheel); window.removeEventListener('scroll', onScroll);
-  };
+  return () => { stop(); active = null; window.removeEventListener('wheel', onWheel); };
 }
 
 /** Scrolls to the element with this id, easing there (below the sticky header, via its scroll-margin-top). */

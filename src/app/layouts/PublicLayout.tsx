@@ -43,7 +43,7 @@ export function PublicLayout() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
   useEffect(() => { setOpen(false); }, [location.pathname, location.hash]);
-  // Mouse-wheel scrolling glides on every careers page.
+  // Mouse-wheel and trackpad scrolling glide on every careers page.
   useEffect(() => startSmoothScroll(), []);
   useEffect(() => {
     if (location.hash) scrollToId(location.hash.slice(1));
