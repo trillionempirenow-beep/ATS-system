@@ -5,10 +5,10 @@ import * as sessions from '../modules/auth/session.repository.js';
 import type { SessionInfo } from '../http/context.js';
 
 export const SESSION_COOKIE = isProduction ? '__Host-acme_sid' : 'acme_sid';
-// A session ends after this long without activity: 30 minutes, or 1 hour with "Remember me".
-const SHORT_TTL_MS = 30 * 60 * 1000;
-const REMEMBER_TTL_MS = 60 * 60 * 1000;
-const TOUCH_EVERY_MS = 60 * 1000;
+// A session ends after this long without activity: 12 hours, or 30 days with "Remember me".
+const SHORT_TTL_MS = 12 * 60 * 60 * 1000;
+const REMEMBER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const TOUCH_EVERY_MS = 5 * 60 * 1000;
 /** The app marks requests made while someone is using it; background polling alone never keeps a session alive. */
 export const ACTIVE_HEADER = 'x-active';
 
