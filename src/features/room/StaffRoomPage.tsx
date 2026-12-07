@@ -12,7 +12,7 @@ import { TextInput } from '@/components/ui/Form';
 import { Card, CardHeader, DescriptionList, PageHeader } from '@/components/ui/Surface';
 import { useToast } from '@/components/ui/Toast';
 import { QueryErrorPage } from '@/app/system/StatusPages';
-import { api, errorMessage } from '@/lib/api';
+import { api, errorMessage, markActive } from '@/lib/api';
 import { formatTime, formatWeekday, plural } from '@/lib/format';
 import { joinChannel } from '@/lib/realtime';
 import { interviewKeys, useInterview } from '../interviews/api';
@@ -213,7 +213,8 @@ function LiveRoom({ room, media, onEnded }: { room: StaffRoomDto; media: Media; 
   useEffect(() => {
     void beat();
     const every = Math.max(5, Math.floor(room.presenceSeconds / 3)) * 1000;
-    const t = window.setInterval(() => void beat(), every);
+    // Being in the room is activity: an interviewer who only talks for an hour stays signed in.
+    const t = window.setInterval(() => { markActive(); void beat(); }, every);
     const leave = () => api.beacon(`/interviews/${iv.id}/leave`);
     window.addEventListener('pagehide', leave);
     return () => {

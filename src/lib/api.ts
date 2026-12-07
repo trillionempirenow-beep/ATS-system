@@ -24,6 +24,18 @@ export function setCsrfToken(token: string | null): void {
 
 export const SESSION_ENDED_EVENT = 'acme:session-ended';
 
+/**
+ * Sign-ins end after a spell without activity (server/middleware/session.ts). Only requests made
+ * while someone is actually using the app say so (X-Active), so polling in an idle tab never
+ * keeps a session alive. Being in an interview counts as use: people talk without touching the mouse.
+ */
+let lastActivity = Date.now();
+export const markActive = () => { lastActivity = Date.now(); };
+if (typeof window !== 'undefined') {
+  for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll']) window.addEventListener(type, markActive, { capture: true, passive: true });
+}
+const isActive = () => Date.now() - lastActivity < 60_000;
+
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /** The platform's own gateway errors ("An error occurred with your deployment") are not ours to show. */
@@ -33,6 +45,7 @@ async function request<T>(method: Method, path: string, body?: unknown, signal?:
   const headers: Record<string, string> = { Accept: 'application/json', ...extra };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (method !== 'GET' && csrfToken) headers['X-CSRF-Token'] = csrfToken;
+  if (isActive()) headers['X-Active'] = '1';
   let res: Response;
   try {
     res = await fetch(`/api/v1${path}`, {
