@@ -13,6 +13,9 @@
 .tableHead {
   padding: var(--card-pad) var(--card-pad) 4px;
 }
+/* Upcoming / No show: the switch and the Schedule button share one line; the note sits under it. */
+.tabsRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.tabsNote { margin: 10px 0 12px; color: var(--text2); font-size: var(--fs-small); }
 
 .todayList {
   display: flex;

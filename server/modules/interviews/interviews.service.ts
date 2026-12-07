@@ -148,7 +148,10 @@ export async function update(id: number, input: z.infer<typeof updateInterviewSc
                    interviewer_id = ${input.interviewerId ?? before.interviewer_id}, interview_type = ${input.interviewType ?? before.interview_type},
                    location = ${input.location === undefined ? before.location : input.location || null},
                    reminder_sent_at = ${rescheduled ? null : before.reminder_sent_at},
-                   meeting_state = ${rescheduled && before.meeting_state === 'ready' ? 'scheduled' : before.meeting_state}
+                   -- A new time starts the meeting afresh: a room left open or a missed meeting (no-show) goes back to scheduled.
+                   meeting_state = ${rescheduled && (before.meeting_state === 'ready' || before.meeting_state === 'in_progress') ? 'scheduled' : before.meeting_state},
+                   started_at = ${rescheduled && before.meeting_state === 'in_progress' ? null : before.started_at},
+                   status = ${rescheduled && before.status === 'no_show' ? 'scheduled' : before.status}
                  where id = ${id}`;
         await audit({ userId: ctx.user.id, action: 'interview_rescheduled', entityType: 'interview', entityId: id,
           details: rescheduled ? { from: before.starts_at.toISOString(), to: input.startsAt } : null, ip: ctx.ip }, tx);

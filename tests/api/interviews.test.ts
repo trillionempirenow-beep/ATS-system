@@ -6,6 +6,26 @@ describe('interview scheduling, waiting room and review', () => {
   let recruiter: Promise<Session> | null = null;
   const signInRecruiter = () => (recruiter ??= signIn(USERS.recruiter));
 
+  it('a missed interview, rescheduled, is scheduled again and back under Upcoming', async () => {
+    const { sql } = await import('../../server/db/client.js');
+    const hr = await signInRecruiter();
+    const made = await hr.agent.post('/api/v1/interviews').set('X-CSRF-Token', hr.csrf).send({
+      applicationId: 9, startsAt: new Date(Date.now() + 9 * 86_400_000).toISOString(), interviewType: 'video', meetingType: 'screening', meetingMode: 'builtin', notifyCandidate: false,
+    }).expect(201);
+    const id = made.body.data.interviewId as number;
+    // Five days ago, the room opened and nobody finished it: it sits in the No show tab.
+    await sql`update interviews set starts_at = now() - interval '5 days', ends_at = null, meeting_state = 'in_progress', started_at = now() - interval '5 days', status = 'no_show' where id = ${id}`;
+    const before = (await hr.agent.get('/api/v1/interviews')).body.data;
+    expect(before.past.find((i: { id: number }) => i.id === id)?.state).toBe('no_show');
+
+    const startsAt = new Date(Date.now() + 2 * 86_400_000).toISOString();
+    await hr.agent.patch(`/api/v1/interviews/${id}`).set('X-CSRF-Token', hr.csrf).send({ startsAt, notifyCandidate: false }).expect(200);
+    const [row] = await sql<{ status: string; meeting_state: string; started_at: Date | null }[]>`select status, meeting_state, started_at from interviews where id = ${id}`;
+    expect(row).toEqual({ status: 'scheduled', meeting_state: 'scheduled', started_at: null });
+    const after = (await hr.agent.get('/api/v1/interviews')).body.data;
+    expect(after.upcoming.find((i: { id: number }) => i.id === id)?.state).toBe('scheduled');
+  });
+
   it('runs the whole lifecycle: schedule → candidate waits → admit → end → review', async () => {
     const hr = await signInRecruiter();
     const startsAt = new Date(Date.now() + 5 * 60_000).toISOString();

@@ -7,7 +7,7 @@ import { useDiscardGuard } from '@/components/ui/DiscardGuard';
 import { Avatar, Badge, StatusBadge } from '@/components/ui/Display';
 import { EmptyState, Notice, Skeleton } from '@/components/ui/Feedback';
 import { Drawer, Menu } from '@/components/ui/Overlay';
-import { Card, CardHeader, DataTable, PageHeader, Pagination, PillTabs, StatCard, StatGrid, type Column } from '@/components/ui/Surface';
+import { Card, CardHeader, DataTable, PageHeader, Pagination, StatCard, StatGrid, Tabs, type Column } from '@/components/ui/Surface';
 import { useToast } from '@/components/ui/Toast';
 import { QueryErrorPage } from '@/app/system/StatusPages';
 import { formatTime, formatWeekday, plural } from '@/lib/format';
@@ -127,6 +127,10 @@ export function InterviewsPage() {
   ];
   const noShowColumns: Column<InterviewListItemDto>[] = [
     ...baseColumns,
+    {
+      key: 'action', header: <span className="sr-only">Action</span>, align: 'right',
+      cell: (iv) => <Button size="sm" icon="calendar" onClick={(e) => { e.stopPropagation(); setRescheduling(iv); }}>Reschedule</Button>,
+    },
     { key: 'menu', header: <span className="sr-only">More</span>, cell: menu, align: 'right', width: 48 },
   ];
   const pastColumns: Column<InterviewListItemDto>[] = [
@@ -175,12 +179,13 @@ export function InterviewsPage() {
 
       <Card padding={0}>
         <div className={s.tableHead}>
-          <CardHeader
-            title={<PillTabs<'upcoming' | 'noshow'> label="Upcoming or no-show" value={showNoShows ? 'noshow' : 'upcoming'}
+          <div className={s.tabsRow}>
+            <Tabs<'upcoming' | 'noshow'> label="Upcoming or no-show interviews" value={showNoShows ? 'noshow' : 'upcoming'}
               onChange={(k) => setUrl({ show: k === 'noshow' ? 'noshow' : null })}
-              items={[{ key: 'upcoming', label: 'Upcoming', count: d?.upcoming.length }, { key: 'noshow', label: 'No show', count: d ? noShows.length : undefined }]} />}
-            subtitle={d ? (showNoShows ? 'Started over 3 days ago and never happened. Reschedule from the ⋯ menu.' : `${d.upcoming.length} scheduled`) : undefined}
-            actions={<Button variant="secondary" size="sm" icon="plus" onClick={() => setUrl({ schedule: 'new' })}>Schedule interview</Button>} />
+              items={[{ key: 'upcoming', label: 'Upcoming', count: d?.upcoming.length }, { key: 'noshow', label: 'No show', count: d ? noShows.length : undefined }]} />
+            <Button variant="secondary" size="sm" icon="plus" onClick={() => setUrl({ schedule: 'new' })}>Schedule interview</Button>
+          </div>
+          {d ? <p className={s.tabsNote}>{showNoShows ? 'Interviews that started over 3 days ago and never happened. Pick a new time to bring one back.' : `${plural(d.upcoming.length, 'interview')} scheduled`}</p> : null}
         </div>
         {showNoShows ? (
           <DataTable columns={noShowColumns} rows={noShows} rowKey={(iv) => iv.id} loading={!d} caption="No-show interviews"
