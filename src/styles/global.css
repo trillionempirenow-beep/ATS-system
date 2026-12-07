@@ -292,6 +292,10 @@ table, time, output, [data-num] { font-variant-numeric: tabular-nums; }
    (a job's title becomes the heading of its page), quickly, and not at all for reduced motion. */
 ::view-transition-group(*) { animation-duration: 320ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+/* Switching light/dark fades the whole page, slower than a page change so it reads as one calm shift. */
+html.theme-fading::view-transition-group(*),
+html.theme-fading::view-transition-old(*),
+html.theme-fading::view-transition-new(*) { animation-duration: 400ms; animation-timing-function: ease; }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

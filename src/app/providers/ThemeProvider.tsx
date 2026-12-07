@@ -34,7 +34,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(initial);
   const [preference, setPref] = useState<ThemePreference>(savedPreference);
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    const root = document.documentElement;
+    if (root.dataset.theme === theme) return;
+    const apply = () => { root.dataset.theme = theme; };
+    // Cross-fade the whole page between themes where the browser can; otherwise switch at once.
+    const start = (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } }).startViewTransition;
+    if (!start || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return apply();
+    root.classList.add('theme-fading');
+    start.call(document, apply).finished.finally(() => root.classList.remove('theme-fading'));
   }, [theme]);
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
