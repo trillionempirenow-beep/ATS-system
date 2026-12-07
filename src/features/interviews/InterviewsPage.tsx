@@ -7,7 +7,7 @@ import { useDiscardGuard } from '@/components/ui/DiscardGuard';
 import { Avatar, Badge, StatusBadge } from '@/components/ui/Display';
 import { EmptyState, Notice, Skeleton } from '@/components/ui/Feedback';
 import { Drawer, Menu } from '@/components/ui/Overlay';
-import { Card, CardHeader, DataTable, PageHeader, StatCard, StatGrid, type Column } from '@/components/ui/Surface';
+import { Card, CardHeader, DataTable, PageHeader, Pagination, StatCard, StatGrid, type Column } from '@/components/ui/Surface';
 import { useToast } from '@/components/ui/Toast';
 import { QueryErrorPage } from '@/app/system/StatusPages';
 import { formatTime, formatWeekday, plural } from '@/lib/format';
@@ -44,6 +44,8 @@ function Person({ iv }: { iv: InterviewListItemDto }) {
   );
 }
 
+const PAST_PAGE_SIZE = 10;
+
 export function InterviewsPage() {
   const [params, setUrl] = useUrlParams();
   const navigate = useNavigate();
@@ -69,6 +71,10 @@ export function InterviewsPage() {
 
   if (list.isError) return <QueryErrorPage error={list.error} onRetry={() => void list.refetch()} />;
   const d = list.data;
+  // Past interviews only grow: show them a page at a time, the page kept in the address.
+  const pastPages = Math.max(1, Math.ceil((d?.past.length ?? 0) / PAST_PAGE_SIZE));
+  const pastPage = Math.min(pastPages, Math.max(1, Number(params.get('past')) || 1));
+  const pastRows = d?.past.slice((pastPage - 1) * PAST_PAGE_SIZE, pastPage * PAST_PAGE_SIZE) ?? [];
 
   const openRoom = (iv: InterviewListItemDto) => navigate(`/app/interviews/${iv.id}/room`);
   const copyExternal = (iv: InterviewListItemDto) => {
@@ -171,9 +177,11 @@ export function InterviewsPage() {
 
       <Card padding={0}>
         <div className={s.tableHead}><CardHeader title="Past interviews" subtitle={d ? `${d.past.length} on record` : undefined} /></div>
-        <DataTable columns={pastColumns} rows={d?.past ?? []} rowKey={(iv) => iv.id} loading={!d} caption="Past interviews"
+        <DataTable columns={pastColumns} rows={pastRows} rowKey={(iv) => iv.id} loading={!d} caption="Past interviews"
           onRowClick={(iv) => navigate(iv.state === 'review_pending' || iv.state === 'reviewed' ? `/app/interviews/${iv.id}/review` : `/app/candidates/${iv.applicationId}`)}
           empty={<EmptyState compact icon="layers" title="No past interviews yet" text="Finished interviews and their reviews collect here." />} />
+        {d ? <Pagination page={pastPage} pageCount={pastPages} total={d.past.length} pageSize={PAST_PAGE_SIZE}
+          onChange={(p) => setUrl({ past: p > 1 ? String(p) : null })} /> : null}
       </Card>
 
       <ScheduleDrawer open={scheduleOpen} applicationId={prefill} onClose={() => setUrl({ schedule: null })} />
