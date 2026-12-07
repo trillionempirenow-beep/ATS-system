@@ -7,7 +7,7 @@ import { useDiscardGuard } from '@/components/ui/DiscardGuard';
 import { Avatar, Badge, StatusBadge } from '@/components/ui/Display';
 import { EmptyState, Notice, Skeleton } from '@/components/ui/Feedback';
 import { Drawer, Menu } from '@/components/ui/Overlay';
-import { Card, CardHeader, DataTable, PageHeader, Pagination, StatCard, StatGrid, type Column } from '@/components/ui/Surface';
+import { Card, CardHeader, DataTable, PageHeader, Pagination, PillTabs, StatCard, StatGrid, type Column } from '@/components/ui/Surface';
 import { useToast } from '@/components/ui/Toast';
 import { QueryErrorPage } from '@/app/system/StatusPages';
 import { formatTime, formatWeekday, plural } from '@/lib/format';
@@ -75,6 +75,9 @@ export function InterviewsPage() {
   const pastPages = Math.max(1, Math.ceil((d?.past.length ?? 0) / PAST_PAGE_SIZE));
   const pastPage = Math.min(pastPages, Math.max(1, Number(params.get('past')) || 1));
   const pastRows = d?.past.slice((pastPage - 1) * PAST_PAGE_SIZE, pastPage * PAST_PAGE_SIZE) ?? [];
+  // Missed interviews (marked no-show, or over 3 days past and never held) get their own tab beside Upcoming.
+  const noShows = d?.past.filter((iv) => iv.state === 'no_show') ?? [];
+  const showNoShows = params.get('show') === 'noshow';
 
   const openRoom = (iv: InterviewListItemDto) => navigate(`/app/interviews/${iv.id}/room`);
   const copyExternal = (iv: InterviewListItemDto) => {
@@ -120,6 +123,10 @@ export function InterviewsPage() {
   const upcomingColumns: Column<InterviewListItemDto>[] = [
     ...baseColumns,
     { key: 'action', header: <span className="sr-only">Action</span>, cell: action, align: 'right' },
+    { key: 'menu', header: <span className="sr-only">More</span>, cell: menu, align: 'right', width: 48 },
+  ];
+  const noShowColumns: Column<InterviewListItemDto>[] = [
+    ...baseColumns,
     { key: 'menu', header: <span className="sr-only">More</span>, cell: menu, align: 'right', width: 48 },
   ];
   const pastColumns: Column<InterviewListItemDto>[] = [
@@ -168,11 +175,22 @@ export function InterviewsPage() {
 
       <Card padding={0}>
         <div className={s.tableHead}>
-          <CardHeader title="Upcoming" subtitle={d ? `${d.upcoming.length} scheduled` : undefined} actions={<Button variant="secondary" size="sm" icon="plus" onClick={() => setUrl({ schedule: 'new' })}>Schedule interview</Button>} />
+          <CardHeader
+            title={<PillTabs<'upcoming' | 'noshow'> label="Upcoming or no-show" value={showNoShows ? 'noshow' : 'upcoming'}
+              onChange={(k) => setUrl({ show: k === 'noshow' ? 'noshow' : null })}
+              items={[{ key: 'upcoming', label: 'Upcoming', count: d?.upcoming.length }, { key: 'noshow', label: 'No show', count: d ? noShows.length : undefined }]} />}
+            subtitle={d ? (showNoShows ? 'Started over 3 days ago and never happened. Reschedule from the ⋯ menu.' : `${d.upcoming.length} scheduled`) : undefined}
+            actions={<Button variant="secondary" size="sm" icon="plus" onClick={() => setUrl({ schedule: 'new' })}>Schedule interview</Button>} />
         </div>
-        <DataTable columns={upcomingColumns} rows={d?.upcoming ?? []} rowKey={(iv) => iv.id} loading={!d} caption="Upcoming interviews"
-          onRowClick={(iv) => navigate(`/app/candidates/${iv.applicationId}`)}
-          empty={<EmptyState compact icon="interviews" title="No upcoming interviews" text="Schedule one from here or from a candidate’s profile." actions={scheduleButton} />} />
+        {showNoShows ? (
+          <DataTable columns={noShowColumns} rows={noShows} rowKey={(iv) => iv.id} loading={!d} caption="No-show interviews"
+            onRowClick={(iv) => navigate(`/app/candidates/${iv.applicationId}`)}
+            empty={<EmptyState compact icon="checkcircle" title="No missed interviews" text="Interviews that never happen move here 3 days after their start time." />} />
+        ) : (
+          <DataTable columns={upcomingColumns} rows={d?.upcoming ?? []} rowKey={(iv) => iv.id} loading={!d} caption="Upcoming interviews"
+            onRowClick={(iv) => navigate(`/app/candidates/${iv.applicationId}`)}
+            empty={<EmptyState compact icon="interviews" title="No upcoming interviews" text="Schedule one from here or from a candidate’s profile." actions={scheduleButton} />} />
+        )}
       </Card>
 
       <Card padding={0}>
