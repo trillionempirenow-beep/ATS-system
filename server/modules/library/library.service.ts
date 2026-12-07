@@ -28,7 +28,8 @@ import * as candidates from '../candidates/candidates.service.js';
 
 type Ctx = { user: CurrentUser; ip: string | null };
 
-const PAGE_SIZE = 25;
+// Ten files a page keeps the list short enough to read without long scrolling.
+const PAGE_SIZE = 10;
 const CODE_TTL_MS = 10 * 60_000;
 const CODE_MAX_TRIES = 5;
 const VIEWER_TTL_MS = 8 * 60 * 60_000;

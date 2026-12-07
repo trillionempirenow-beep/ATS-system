@@ -99,7 +99,7 @@ export function CandidatesPage() {
               : <span className={w.faint}>—</span> },
           ]}
         />
-        {d ? <Pagination page={d.page} pageCount={d.pageCount} total={d.total} pageSize={25} onChange={(p) => set({ page: p > 1 ? String(p) : null })} /> : null}
+        {d ? <Pagination page={d.page} pageCount={d.pageCount} total={d.total} pageSize={10} onChange={(p) => set({ page: p > 1 ? String(p) : null })} /> : null}
       </Card>
     </div>
   );

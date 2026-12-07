@@ -6,7 +6,7 @@ import type { InterviewStatus, InterviewType, MeetingState, MeetingType, Recomme
 import type { CandidateListFilters } from '../../../shared/api/candidates.js';
 import type { AiSummary } from '../../../shared/api/interviews.js';
 
-export const PAGE_SIZE = 25;
+export const PAGE_SIZE = 10; // also the pageSize in src/features/candidates/CandidatesPage.tsx
 
 export interface ListRow {
   application_id: number;
