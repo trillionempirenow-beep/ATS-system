@@ -184,7 +184,7 @@ function auditDetail(details: Record<string, unknown> | null, entityType: string
   return entityType ? `${entityType.charAt(0).toUpperCase()}${entityType.slice(1)} #${entityId ?? ''}` : 'System activity';
 }
 
-const AUDIT_PAGE = 50;
+const AUDIT_PAGE = 10; // ten events a page, like Candidates and Library: no long scrolling
 
 type AuditQuery = z.infer<typeof auditQuerySchema>;
 
