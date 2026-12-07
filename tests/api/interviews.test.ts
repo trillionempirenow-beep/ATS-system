@@ -204,3 +204,15 @@ describe('interview scheduling, waiting room and review', () => {
     expect((await e.agent.post('/api/v1/interviews/1/guests/1/decision').set('X-CSRF-Token', e.csrf).send({ decision: 'admit' })).status).toBe(403);
   });
 });
+
+describe('interviews that never happened', () => {
+  it('leave Upcoming for Past as a no-show once their start is over 3 days ago', async () => {
+    const { groupByDay } = await import('../../server/modules/interviews/interview-helpers.js');
+    const now = Date.parse('2026-12-10T12:00:00Z');
+    const at = (daysAgo: number) => new Date(now - daysAgo * 86_400_000).toISOString();
+    const iv = (id: number, daysAgo: number, state: string) => ({ id, startsAt: at(daysAgo), state }) as unknown as Parameters<typeof groupByDay>[0][number];
+    const g = groupByDay([iv(1, 2, 'ready'), iv(2, 4, 'ready'), iv(3, 5, 'in_progress'), iv(4, 6, 'reviewed'), iv(5, -2, 'scheduled')], now);
+    expect(g.upcoming.map((i) => i.id).sort()).toEqual([1, 5]);
+    expect(g.past.map((i) => [i.id, i.state])).toEqual([[2, 'no_show'], [3, 'no_show'], [4, 'reviewed']]);
+  });
+});

@@ -68,17 +68,23 @@ export function toListItem(r: InterviewRow, presenceSeconds: number): InterviewL
   };
 }
 
-export function groupByDay(items: InterviewListItemDto[]) {
+/** How long an interview that never happened stays under Upcoming after its start time. */
+export const STALE_AFTER_MS = 3 * 86_400_000;
+
+export function groupByDay(items: InterviewListItemDto[], now = Date.now()) {
   const today = todayInZone();
   const dayOf = (isoStr: string) =>
     new Intl.DateTimeFormat('en-CA', { timeZone: env.APP_TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(isoStr));
   const terminal = new Set(['review_pending', 'reviewed', 'cancelled', 'no_show']);
   const out = { today: [] as InterviewListItemDto[], upcoming: [] as InterviewListItemDto[], past: [] as InterviewListItemDto[] };
+  const staleBefore = now - STALE_AFTER_MS;
   for (const i of items) {
     const day = dayOf(i.startsAt);
     if (terminal.has(i.state) && day < today) out.past.push(i);
+    // Started over 3 days ago and never finished: nobody is coming back to it, so it leaves Upcoming as a no-show.
+    else if (!terminal.has(i.state) && Date.parse(i.startsAt) < staleBefore) out.past.push({ ...i, state: 'no_show' });
     else if (day === today) out.today.push(i);
-    // Older interviews that never ended stay visible here until someone acts on them.
+    // Interviews from the last few days that never ended stay visible here until someone acts on them.
     else out.upcoming.push(i);
   }
   out.today.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
